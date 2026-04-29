@@ -18,38 +18,39 @@ Document ownership:
 
 ## Architectural Decisions
 
-### AD-01: Use a root workspace with a single application crate
+### AD-01: Keep the Rust application self-contained under `app/`
 This repository currently has one deployable Rust application: the website.
-Start with a root workspace and a single `app/` crate instead of splitting into `apps/web` plus multiple library crates on day one.
+Keep all Rust package metadata and source inside `app/` instead of using a root Cargo workspace.
 
 Why:
-- simpler Cargo layout for a one-app repository
-- fewer manifests and less dependency wiring
-- easier refactoring while the domain is still forming
-- still compatible with future extraction into separate crates if clear reuse or ownership boundaries emerge
+- keeps Rust-specific files out of the repo root
+- makes it obvious where the application lives
+- reduces top-level clutter
+- still leaves room to introduce a workspace later if a second Rust package appears
 
 Recommended layout:
 
 ```text
 .
-├── Cargo.toml                     # workspace root (member registration)
 ├── flake.nix
-├── Dockerfile
+├── docs/
+├── infra/
+│   └── helm/
+│       └── narbuto/
 ├── app/
 │   ├── Cargo.toml                 # primary Rust package for the website
-│   └── src/
-│       ├── main.rs                # startup/shutdown only
-│       ├── lib.rs                 # app assembly and module exports
-│       ├── config.rs              # runtime config
-│       ├── domain/                # models, validation, business rules
-│       ├── content/               # github markdown fetch, parse, cache, refresh
-│       ├── web/                   # axum router, handlers, health endpoints
-│       └── ui/                    # dioxus pages, components, theme behavior
-├── tests/                         # integration and end-to-end behavior tests
-├── docs/                          # architecture, runbooks, ADRs
-├── helm/
-│   └── narbuto/
-└── tasks/
+│   ├── Cargo.lock                 # package lockfile
+│   ├── src/
+│   │   ├── main.rs                # startup/shutdown only
+│   │   ├── lib.rs                 # app assembly and module exports
+│   │   ├── config.rs              # runtime config
+│   │   ├── domain/                # models, validation, business rules
+│   │   ├── content/               # github markdown fetch, parse, cache, refresh
+│   │   ├── web/                   # axum router, handlers, health endpoints
+│   │   └── ui/                    # dioxus pages, components, theme behavior
+│   └── tests/                     # integration and end-to-end behavior tests
+├── tasks/
+└── LICENSE
 ```
 
 ### AD-02: Prefer internal modules over separate crates until boundaries harden
@@ -112,7 +113,7 @@ Use the following responsibilities inside `app/src/`:
 
 ### AD-05: Testing strategy
 - Unit tests should live next to modules in `app/src/**`.
-- Integration and behavior tests should live in top-level `tests/`.
+- Integration and behavior tests should live in `app/tests/`.
 - Focus areas:
   - front matter validation (`date` required)
   - markdown parsing and rendering safety
@@ -120,22 +121,25 @@ Use the following responsibilities inside `app/src/`:
   - tag filtering behavior
   - route and page rendering behavior
 
-### AD-06: Documentation strategy
+### AD-06: Documentation and operations layout
 - `docs/architecture/`: system and component overviews.
 - `docs/runbooks/`: operations and deployment procedures.
 - `docs/adr/`: architecture decision records (one file per key decision).
+- `infra/helm/`: deployment chart(s) and values.
+- image packaging is defined in `flake.nix`, not a separate `Dockerfile`.
 
 Minimum docs expected during implementation:
 - local dev run instructions
 - content repo contract (branch/path/front matter rules)
-- deployment notes for Docker + Helm
+- deployment notes for `flake.nix` image outputs + `infra/helm/`
 
 ### AD-07: Nix and toolchains
 - `flake.nix` is required at repository root.
 - Use `github:nix-community/fenix` for Rust toolchain in dev shell and build.
+- Flake should build the Rust package from `app/`.
 - Flake outputs must include:
   - Rust package output for the website app
-  - layered Docker image output for deployment/publishing
+  - layered container image output for deployment/publishing
 
 ### AD-08: Content refresh behavior
 Implement:
@@ -161,10 +165,10 @@ Within the `app` crate, dependencies should flow like this:
 - Premature extraction into multiple crates
 
 ## Follow-up Implementation Checklist
-1. Create workspace `Cargo.toml` with `app` as the initial member.
-2. Add `app/Cargo.toml` and `app/src/` module scaffolding.
-3. Add `flake.nix` with fenix-based dev shell and build outputs.
-4. Add Apache 2.0 `LICENSE` at repository root.
-5. Implement content contract and parser validation.
-6. Add initial integration tests in `tests/`.
+1. Add `app/Cargo.toml`, `app/Cargo.lock`, and `app/src/` module scaffolding.
+2. Add `app/tests/` for integration coverage.
+3. Add `flake.nix` with fenix-based dev shell and build outputs pointed at `app/`.
+4. Add `infra/helm/` scaffolding.
+5. Add Apache 2.0 `LICENSE` at repository root.
+6. Implement content contract and parser validation.
 7. Add baseline docs in `docs/`.

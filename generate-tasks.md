@@ -33,12 +33,14 @@ If inputs conflict, ask user which instruction should be preferred.
 ## Repository-Specific Expectations
 
 - Keep tasks aligned with Rust-only implementation.
+- Keep Rust package metadata, source, and integration tests under `app/` unless the user explicitly asks for a different structure.
 - Prefer Jujutsu (jj) terminology and workflows over git branch workflows.
 - Treat work as changes/commits in jj; use bookmarks only when needed for remote integration.
 - Use single-line jj change descriptions by default (avoid multiline descriptions unless explicitly requested).
 - Reflect Nix requirements (`flake.nix`, fenix toolchain usage) when relevant.
-- Include testing tasks (`tests/` integration + crate-level unit tests).
+- Include testing tasks (`app/tests/` integration + module-level unit tests).
 - Include documentation tasks (`docs/` updates) for non-trivial features.
+- Put Helm/deployment assets under `infra/` when the feature impacts runtime behavior.
 - Include container/deployment tasks (layered image/Helm updates) when the feature impacts runtime behavior.
 
 ## Output Format
@@ -48,15 +50,15 @@ Use this structure:
 ```markdown
 ## Relevant Files
 
-- `path/to/file.rs` - Why this file is relevant.
-- `path/to/file_test.rs` - Unit tests for `file.rs` (if applicable).
-- `tests/feature_flow.rs` - Integration tests for the feature flow.
+- `app/src/some_module.rs` - Why this file is relevant.
+- `app/src/some_module_test.rs` - Unit tests for `file.rs` (if applicable).
+- `app/tests/feature_flow.rs` - Integration tests for the feature flow.
 - `docs/some-doc.md` - Documentation updates for this feature.
 
 ### Notes
 
 - Keep unit tests close to implementation modules when practical.
-- Use `cargo test` for all tests or `cargo test -p <crate-name>` for crate-specific runs.
+- Run Rust commands from `app/`, or use `cargo --manifest-path app/Cargo.toml ...` from the repo root.
 - If build/tooling changes are involved, validate with relevant `nix` commands.
 
 ## Instructions for Completing Tasks

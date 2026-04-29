@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "narbuto.fullname" . }}
+  labels:
+    {{- include "narbuto.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "narbuto.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "narbuto.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: {{ include "narbuto.name" . }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          env:
+            - name: RUST_LOG
+              value: {{ .Values.env.rustLog | quote }}
+            - name: NARBUTO_HOST
+              value: {{ .Values.env.host | quote }}
+            - name: NARBUTO_PORT
+              value: {{ .Values.env.port | quote }}
+            - name: NARBUTO_CONTENT_REPOSITORY
+              value: {{ .Values.env.contentRepository | quote }}
+            - name: NARBUTO_CONTENT_BRANCH
+              value: {{ .Values.env.contentBranch | quote }}
+            - name: NARBUTO_CONTENT_PATH
+              value: {{ .Values.env.contentPath | quote }}
+            - name: NARBUTO_CONTENT_RAW_BASE_URL
+              value: {{ .Values.env.contentRawBaseUrl | quote }}
+            - name: NARBUTO_REFRESH_INTERVAL_SECONDS
+              value: {{ .Values.env.refreshIntervalSeconds | quote }}
+            - name: NARBUTO_REFRESH_TIMEOUT_SECONDS
+              value: {{ .Values.env.refreshTimeoutSeconds | quote }}
+            - name: NARBUTO_REFRESH_RETRY_LIMIT
+              value: {{ .Values.env.refreshRetryLimit | quote }}
+            {{- range .Values.extraEnv }}
+            - name: {{ .name }}
+              value: {{ .value | quote }}
+            {{- end }}
+          {{- if .Values.probes.readiness.enabled }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.probes.readiness.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+          {{- end }}
+          {{- if .Values.probes.liveness.enabled }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.probes.liveness.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

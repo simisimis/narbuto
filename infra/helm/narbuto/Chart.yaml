@@ -1,0 +1,6 @@
+apiVersion: v2
+name: narbuto
+description: Helm chart for the narbuto website
+version: 0.1.0
+appVersion: "0.1.0"
+type: application
