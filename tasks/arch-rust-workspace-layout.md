@@ -1,9 +1,9 @@
-# Architecture: Rust Workspace and Build Layout
+# Architecture: Rust Application Layout
 
 Related product document: `tasks/prd-rust-learning-home-website.md`.
 
 ## Purpose
-Define implementation structure that supports the PRD while keeping code modular, testable, and easy to evolve.
+Define an implementation structure that supports the PRD while keeping the codebase simple, modular, testable, and easy to evolve.
 
 Document ownership:
 - PRD owns product scope, goals, and success metrics.
@@ -11,56 +11,116 @@ Document ownership:
 
 ## Scope
 - Repository layout
-- Crate boundaries and responsibilities
+- Application/module boundaries and responsibilities
 - Testing and documentation placement
 - Nix flake toolchain/build outputs
 - Content refresh implementation strategy (without locking final tuning values)
 
 ## Architectural Decisions
 
-### AD-01: Rust workspace at repository root
-Use a workspace to separate application entrypoint from reusable libraries.
+### AD-01: Use a root workspace with a single application crate
+This repository currently has one deployable Rust application: the website.
+Start with a root workspace and a single `app/` crate instead of splitting into `apps/web` plus multiple library crates on day one.
+
+Why:
+- simpler Cargo layout for a one-app repository
+- fewer manifests and less dependency wiring
+- easier refactoring while the domain is still forming
+- still compatible with future extraction into separate crates if clear reuse or ownership boundaries emerge
 
 Recommended layout:
 
 ```text
 .
-├── Cargo.toml                     # workspace root
+├── Cargo.toml                     # workspace root (member registration)
 ├── flake.nix
+├── Dockerfile
+├── app/
+│   ├── Cargo.toml                 # primary Rust package for the website
+│   └── src/
+│       ├── main.rs                # startup/shutdown only
+│       ├── lib.rs                 # app assembly and module exports
+│       ├── config.rs              # runtime config
+│       ├── domain/                # models, validation, business rules
+│       ├── content/               # github markdown fetch, parse, cache, refresh
+│       ├── web/                   # axum router, handlers, health endpoints
+│       └── ui/                    # dioxus pages, components, theme behavior
+├── tests/                         # integration and end-to-end behavior tests
 ├── docs/                          # architecture, runbooks, ADRs
-├── apps/
-│   └── web/
-│       └── src/main.rs            # axum bootstrap and composition root
-├── crates/
-│   ├── ui/                        # dioxus pages/components/theme
-│   ├── content/                   # github markdown fetch, parse, cache
-│   ├── domain/                    # models, validation, business rules
-│   └── web-core/                  # handlers, services, app errors
-├── tests/                         # cross-crate integration tests
 ├── helm/
 │   └── narbuto/
 └── tasks/
 ```
 
-### AD-02: Keep `main.rs` thin
-`apps/web/src/main.rs` should only handle:
+### AD-02: Prefer internal modules over separate crates until boundaries harden
+Use internal modules inside `app/src/` for the first implementation pass:
+- `domain`
+- `content`
+- `web`
+- `ui`
+- `config`
+
+Do **not** split these into separate crates initially.
+Extract a module into its own crate only if one of these becomes true:
+- a second binary/tool needs it
+- compile times or dependency isolation become a real pain point
+- the API boundary becomes stable enough to justify crate-level separation
+
+This avoids premature abstraction while preserving a clean design.
+
+### AD-03: Keep `main.rs` thin
+`app/src/main.rs` should only handle:
 - config loading
-- dependency wiring/app state
-- router construction
+- dependency wiring/app state creation
+- router construction handoff
 - startup and shutdown
 
-Business logic belongs in `crates/*` to preserve testability and reuse.
+Business logic should live in `app/src/lib.rs` and submodules.
 
-### AD-03: Testing strategy
-- Unit tests next to crate source modules.
-- Integration and behavior tests in top-level `tests/`.
+### AD-04: Module responsibility split
+Use the following responsibilities inside `app/src/`:
+
+- `config/` or `config.rs`
+  - app configuration
+  - GitHub content source settings
+  - refresh interval/timeout/retry tuning
+  - environment/config parsing helpers
+
+- `domain/`
+  - post metadata types
+  - validation rules
+  - filtering/tag domain logic
+  - dependency-light shared models
+
+- `content/`
+  - GitHub raw content fetching
+  - front matter parsing
+  - Markdown-to-HTML conversion pipeline
+  - cache storage and background refresh
+
+- `web/`
+  - Axum router
+  - handlers
+  - health/readiness/liveness endpoints
+  - app errors and HTTP-facing service wiring
+
+- `ui/`
+  - Dioxus page composition
+  - reusable components
+  - theme behavior
+  - view-oriented formatting helpers
+
+### AD-05: Testing strategy
+- Unit tests should live next to modules in `app/src/**`.
+- Integration and behavior tests should live in top-level `tests/`.
 - Focus areas:
   - front matter validation (`date` required)
   - markdown parsing and rendering safety
   - cache fallback behavior during fetch failures
   - tag filtering behavior
+  - route and page rendering behavior
 
-### AD-04: Documentation strategy
+### AD-06: Documentation strategy
 - `docs/architecture/`: system and component overviews.
 - `docs/runbooks/`: operations and deployment procedures.
 - `docs/adr/`: architecture decision records (one file per key decision).
@@ -70,14 +130,14 @@ Minimum docs expected during implementation:
 - content repo contract (branch/path/front matter rules)
 - deployment notes for Docker + Helm
 
-### AD-05: Nix and toolchains
+### AD-07: Nix and toolchains
 - `flake.nix` is required at repository root.
 - Use `github:nix-community/fenix` for Rust toolchain in dev shell and build.
 - Flake outputs must include:
   - Rust package output for the website app
   - layered Docker image output for deployment/publishing
 
-### AD-06: Content refresh behavior
+### AD-08: Content refresh behavior
 Implement:
 - startup sync
 - fixed interval background refresh
@@ -86,22 +146,25 @@ Implement:
 
 Do not lock exact numeric defaults here; finalize in Helm chart hardening.
 
-## Dependency Direction
-- `apps/web` depends on `web-core`, `ui`, `content`, `domain`.
-- `web-core` depends on `content` and `domain`.
+## Module Dependency Direction
+Within the `app` crate, dependencies should flow like this:
+- `main` depends on `lib` assembly helpers and config bootstrapping.
+- `web` depends on `content`, `domain`, and `ui`.
 - `content` depends on `domain`.
-- `ui` should consume view models from `domain`/`web-core` interfaces as needed.
-- `domain` should be dependency-light and framework-agnostic.
+- `ui` should consume domain/view models without owning fetch or persistence logic.
+- `domain` should remain dependency-light and framework-agnostic.
 
 ## Out of Scope
 - Detailed endpoint list
-- Exact crate public APIs
+- Exact public function signatures
 - Helm value defaults and resource sizing
+- Premature extraction into multiple crates
 
 ## Follow-up Implementation Checklist
-1. Create workspace `Cargo.toml` and crate scaffolding.
-2. Add `flake.nix` with fenix-based dev shell and build outputs.
-3. Add Apache 2.0 `LICENSE` at repository root.
-4. Implement content contract and parser validation.
-5. Add initial integration tests in `tests/`.
-6. Add baseline docs in `docs/`.
+1. Create workspace `Cargo.toml` with `app` as the initial member.
+2. Add `app/Cargo.toml` and `app/src/` module scaffolding.
+3. Add `flake.nix` with fenix-based dev shell and build outputs.
+4. Add Apache 2.0 `LICENSE` at repository root.
+5. Implement content contract and parser validation.
+6. Add initial integration tests in `tests/`.
+7. Add baseline docs in `docs/`.
