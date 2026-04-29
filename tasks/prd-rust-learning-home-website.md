@@ -9,9 +9,9 @@ The primary purpose is a visit card/portfolio with information about Simonas, an
 The project is also a practical home-lab learning exercise for modern Rust web libraries and containerized deployment to Kubernetes with Helm.
 
 ## 2. Goals
-- Deliver a Rust-only web app (Axum + Dioxus) deployable via Docker and Helm on homelab Kubernetes.
+- Deliver a Rust-only web app (Axum + Dioxus) deployable as a container image on homelab Kubernetes with Helm.
 - Include a root-level `flake.nix` for reproducible development and build outputs.
-- Expose Nix flake outputs for both the Rust package and a layered Docker image.
+- Expose Nix flake outputs for both the Rust package and a layered container image.
 - Provide a modern landing page presenting profile, links, and current focus.
 - Provide a journey/blog page that reads and displays Markdown posts from a separate public GitHub repo.
 - Support quick filtering on tags/topics (including `nix`, `k8s`, `iot`).
@@ -37,9 +37,9 @@ The project is also a practical home-lab learning exercise for modern Rust web l
 9. The system must perform startup sync plus fixed-interval background refresh using stale-while-revalidate behavior.
 10. The system must degrade gracefully when GitHub is unavailable by serving last known good content when possible.
 11. The system must expose health endpoints suitable for Kubernetes readiness/liveness probes.
-12. The system must be containerized with Docker and configurable through Helm values (image, env, probes, resources).
+12. The system must be containerized as a Docker/OCI-compatible image and configurable through Helm values (image, env, probes, resources).
 13. The project root must include a `flake.nix` file using `github:nix-community/fenix` toolchains for development and builds.
-14. Flake outputs must include both a buildable Rust package and a layered Docker image artifact.
+14. Flake outputs must include both a buildable Rust package and a layered container image artifact.
 15. Posts must include a valid date field; posts missing date are invalid content.
 16. Refresh tuning values (interval/timeout/retries) must be configurable and can be finalized during Helm chart hardening.
 17. The implementation must use Rust only; do not introduce other language stacks.
@@ -61,7 +61,7 @@ The project is also a practical home-lab learning exercise for modern Rust web l
 
 ## 7. Technical Considerations
 - App stack: Axum (server/routing) + Dioxus (UI/components).
-- Nix integration: project must define `flake.nix` with explicit outputs for app package and layered image.
+- Nix integration: project must define `flake.nix` with explicit outputs for app package and layered container image.
 - Nix toolchain source: use `github:nix-community/fenix` for Rust toolchain in both dev shell and build pipeline.
 - Content source: separate public GitHub repository with Markdown files.
 - This section defines constraints and expected behavior only; crate boundaries and repository layout live in `tasks/arch-rust-workspace-layout.md`.
@@ -86,8 +86,7 @@ summary: "One to two sentence preview"
 ```
 
 - Deployment:
-  - multi-stage Docker build for Rust binary
-  - Nix flake output for layered Docker image build artifact
+  - Nix flake output for layered container image build artifact
   - Helm chart values for GitHub source repo/branch/path, refresh interval, timeout/retry controls, and cache behavior
 
 - Operational concerns:
@@ -98,7 +97,7 @@ summary: "One to two sentence preview"
 ## 8. Success Metrics
 - App deploys successfully on homelab Kubernetes and remains healthy under probes.
 - `flake.nix` exists and evaluates successfully.
-- Flake produces both expected outputs: Rust package and layered Docker image.
+- Flake produces both expected outputs: Rust package and layered container image.
 - Landing page and journey pages load correctly on desktop and mobile.
 - New Markdown posts in the public content repo appear on the site within configured refresh window, without rebuilding the image.
 - Visitors can filter posts by tags such as nix, k8s, and iot.

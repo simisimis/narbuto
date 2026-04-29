@@ -1,0 +1,38 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/simonas/narbuto
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 3000
+
+env:
+  rustLog: info
+  host: 0.0.0.0
+  port: 3000
+  contentRepository: ""
+  contentBranch: main
+  contentPath: posts
+  contentRawBaseUrl: https://raw.githubusercontent.com
+  refreshIntervalSeconds: 300
+  refreshTimeoutSeconds: 10
+  refreshRetryLimit: 3
+
+probes:
+  readiness:
+    enabled: false
+    path: /health/ready
+    initialDelaySeconds: 5
+    periodSeconds: 10
+  liveness:
+    enabled: false
+    path: /health/live
+    initialDelaySeconds: 10
+    periodSeconds: 20
+
+resources: {}
+
+extraEnv: []
