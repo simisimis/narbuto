@@ -14,3 +14,18 @@ name = "narbuto"
 path = "src/main.rs"
 
 [dependencies]
+anyhow = "1"
+axum = "0.8"
+axum-prometheus = "0.10"
+clap = { version = "4", features = ["derive", "env"] }
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+opentelemetry = { version = "0.31", features = ["trace"] }
+opentelemetry-appender-tracing = "0.31"
+opentelemetry-otlp = { version = "0.31", default-features = false, features = ["http-proto", "reqwest-client", "trace", "logs"] }
+opentelemetry_sdk = { version = "0.31", features = ["trace", "logs"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-opentelemetry = "0.32"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }

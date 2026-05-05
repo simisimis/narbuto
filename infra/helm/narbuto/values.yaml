@@ -7,12 +7,11 @@ image:
 
 service:
   type: ClusterIP
-  port: 3000
+  port: 8080
 
 env:
   rustLog: info
   host: 0.0.0.0
-  port: 3000
   contentRepository: ""
   contentBranch: main
   contentPath: posts
@@ -23,13 +22,13 @@ env:
 
 probes:
   readiness:
-    enabled: false
-    path: /health/ready
+    enabled: true
+    path: /health
     initialDelaySeconds: 5
     periodSeconds: 10
   liveness:
-    enabled: false
-    path: /health/live
+    enabled: true
+    path: /health
     initialDelaySeconds: 10
     periodSeconds: 20
 
