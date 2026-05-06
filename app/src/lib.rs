@@ -33,6 +33,8 @@ pub enum AppError {
     #[error(transparent)]
     Observability(#[from] observability::ObservabilityError),
     #[error(transparent)]
+    Content(#[from] content::ContentError),
+    #[error(transparent)]
     Web(#[from] web::WebError),
 }
 
@@ -42,6 +44,20 @@ pub async fn run() -> Result<(), AppError> {
     observability::init_logging(&config.logging)?;
 
     let application = bootstrap(config);
-    web::serve(&application.config.server).await?;
-    Ok(())
+
+    let cache = content::ContentCache::new();
+    let refresh_worker = content::ContentRefreshWorker::new(
+        application.config.content.clone(),
+        application.config.refresh.clone(),
+    )?;
+
+    if let Err(error) = refresh_worker.startup_sync(&cache).await {
+        tracing::warn!(?error, "startup content sync failed; continuing with empty/stale cache");
+    }
+
+    let refresh_task = refresh_worker.spawn_background_refresh(cache.clone());
+    let result = web::serve(&application.config.server, cache).await;
+    refresh_task.abort();
+
+    result.map_err(AppError::from)
 }
