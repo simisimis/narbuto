@@ -96,6 +96,9 @@ impl AppConfig {
             if let Some(raw_base_url) = content.raw_base_url {
                 self.content.raw_base_url = raw_base_url;
             }
+            if let Some(github_token) = content.github_token {
+                self.content.github_token = normalize_secret(github_token);
+            }
         }
 
         if let Some(refresh) = file.refresh {
@@ -144,6 +147,13 @@ impl AppConfig {
             env_string(&["CONTENT_RAW_BASE_URL", "NARBUTO_CONTENT_RAW_BASE_URL"])?
         {
             self.content.raw_base_url = raw_base_url;
+        }
+        if let Some(github_token) = env_string(&[
+            "CONTENT_GITHUB_TOKEN",
+            "GITHUB_TOKEN",
+            "NARBUTO_CONTENT_GITHUB_TOKEN",
+        ])? {
+            self.content.github_token = normalize_secret(github_token);
         }
 
         if let Some(interval_seconds) =
@@ -215,15 +225,17 @@ pub struct ContentSourceConfig {
     pub branch: String,
     pub path: String,
     pub raw_base_url: String,
+    pub github_token: Option<String>,
 }
 
 impl Default for ContentSourceConfig {
     fn default() -> Self {
         Self {
-            repository: String::new(),
+            repository: "simisimis/project-blog".to_string(),
             branch: "main".to_string(),
-            path: "posts".to_string(),
+            path: "projects".to_string(),
             raw_base_url: "https://raw.githubusercontent.com".to_string(),
+            github_token: None,
         }
     }
 }
@@ -357,6 +369,7 @@ struct FileContentConfig {
     branch: Option<String>,
     path: Option<String>,
     raw_base_url: Option<String>,
+    github_token: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -397,6 +410,15 @@ fn env_string(keys: &[&str]) -> Result<Option<String>> {
 }
 
 fn normalize_otlp_endpoint(value: String) -> Option<String> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(trimmed.to_string())
+    }
+}
+
+fn normalize_secret(value: String) -> Option<String> {
     let trimmed = value.trim();
     if trimmed.is_empty() {
         None

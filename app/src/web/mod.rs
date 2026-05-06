@@ -1,17 +1,36 @@
 use axum::{
+    Json,
     Router,
-    http::StatusCode,
+    extract::{
+        Path,
+        State,
+    },
+    http::{
+        StatusCode,
+        header,
+    },
+    response::{
+        Html,
+        IntoResponse,
+    },
     routing::get,
 };
 use axum_prometheus::PrometheusMetricLayer;
+use serde::Serialize;
 use thiserror::Error;
 use tokio::net::TcpListener;
 use tracing::info;
 
 use crate::{
     config::ServerConfig,
-    content::ContentStore,
-    ui::UiState,
+    content::{
+        ContentCache,
+        ContentStore,
+    },
+    ui::{
+        self,
+        UiState,
+    },
 };
 
 #[derive(Debug, Error)]
@@ -44,16 +63,20 @@ impl WebApp {
     }
 }
 
-pub fn build_router() -> Router {
+pub fn build_router(cache: ContentCache) -> Router {
     let (prometheus_layer, metric_handle) = PrometheusMetricLayer::pair();
 
     Router::new()
+        .route("/", get(landing_handler))
+        .route("/journal", get(journal_handler))
+        .route("/journal/{slug}", get(journal_post_handler))
         .route("/health", get(health_handler))
         .route("/metrics", get(|| async move { metric_handle.render() }))
+        .with_state(cache)
         .layer(prometheus_layer)
 }
 
-pub async fn serve(server: &ServerConfig) -> Result<()> {
+pub async fn serve(server: &ServerConfig, cache: ContentCache) -> Result<()> {
     let bind_address = format!("{}:{}", server.host, server.port);
     let listener = TcpListener::bind(&bind_address)
         .await
@@ -64,14 +87,50 @@ pub async fn serve(server: &ServerConfig) -> Result<()> {
 
     info!(address = %bind_address, "starting HTTP server");
 
-    axum::serve(listener, build_router())
+    axum::serve(listener, build_router(cache))
         .with_graceful_shutdown(shutdown_signal())
         .await
         .map_err(|source| WebError::Serve { source })
 }
 
-async fn health_handler() -> StatusCode {
-    StatusCode::OK
+async fn landing_handler() -> Html<String> {
+    Html(ui::render_landing_page())
+}
+
+async fn journal_handler(State(cache): State<ContentCache>) -> Html<String> {
+    let posts = cache.snapshot();
+    Html(ui::render_journal_list_page(&posts))
+}
+
+async fn journal_post_handler(
+    State(cache): State<ContentCache>,
+    Path(slug): Path<String>,
+) -> impl IntoResponse {
+    let post = cache.find_post_by_slug(&slug);
+
+    match post {
+        Some(post) => (StatusCode::OK, Html(ui::render_journal_post_page(Some(&post), &slug))).into_response(),
+        None => (StatusCode::NOT_FOUND, Html(ui::render_journal_post_page(None, &slug))).into_response(),
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct HealthResponse {
+    status: &'static str,
+}
+
+async fn health_handler(headers: axum::http::HeaderMap) -> impl IntoResponse {
+    let wants_json = headers
+        .get(header::ACCEPT)
+        .and_then(|value| value.to_str().ok())
+        .map(|value| value.to_ascii_lowercase().contains("application/json"))
+        .unwrap_or(false);
+
+    if wants_json {
+        (StatusCode::OK, Json(HealthResponse { status: "ok" })).into_response()
+    } else {
+        (StatusCode::OK, "ok").into_response()
+    }
 }
 
 async fn shutdown_signal() {

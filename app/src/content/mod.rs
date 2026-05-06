@@ -1,22 +1,19 @@
-use crate::domain::Post;
+mod cache;
+mod error;
+mod github;
+mod parse;
+mod refresh;
 
-#[derive(Debug, Default)]
-pub struct ContentStore {
-    posts: Vec<Post>,
-}
-
-impl ContentStore {
-    #[must_use]
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    #[must_use]
-    pub fn posts(&self) -> &[Post] {
-        &self.posts
-    }
-
-    pub fn replace_posts(&mut self, posts: Vec<Post>) {
-        self.posts = posts;
-    }
-}
+pub use cache::{
+    ContentCache,
+    ContentStore,
+};
+pub use error::ContentError;
+pub use github::{
+    GitHubContentClient,
+    ProjectDirectory,
+    ProjectDocument,
+    ProjectMarkdownFile,
+};
+pub use parse::build_posts_from_documents;
+pub use refresh::ContentRefreshWorker;

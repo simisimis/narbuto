@@ -12,9 +12,9 @@ service:
 env:
   rustLog: info
   host: 0.0.0.0
-  contentRepository: ""
+  contentRepository: simisimis/project-blog
   contentBranch: main
-  contentPath: posts
+  contentPath: projects
   contentRawBaseUrl: https://raw.githubusercontent.com
   refreshIntervalSeconds: 300
   refreshTimeoutSeconds: 10
