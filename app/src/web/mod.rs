@@ -1,36 +1,21 @@
 use axum::{
-    Json,
-    Router,
-    extract::{
-        Path,
-        State,
-    },
-    http::{
-        StatusCode,
-        header,
-    },
-    response::{
-        Html,
-        IntoResponse,
-    },
+    Json, Router,
+    extract::{Path, Query, State},
+    http::{StatusCode, header},
+    response::{Html, IntoResponse},
     routing::get,
 };
 use axum_prometheus::PrometheusMetricLayer;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tokio::net::TcpListener;
 use tracing::info;
 
 use crate::{
     config::ServerConfig,
-    content::{
-        ContentCache,
-        ContentStore,
-    },
-    ui::{
-        self,
-        UiState,
-    },
+    content::{ContentCache, ContentStore},
+    domain,
+    ui::{self, UiState},
 };
 
 #[derive(Debug, Error)]
@@ -97,9 +82,34 @@ async fn landing_handler() -> Html<String> {
     Html(ui::render_landing_page())
 }
 
-async fn journal_handler(State(cache): State<ContentCache>) -> Html<String> {
+#[derive(Debug, Default, Deserialize)]
+struct JournalQuery {
+    tag: Option<String>,
+}
+
+async fn journal_handler(
+    State(cache): State<ContentCache>,
+    Query(query): Query<JournalQuery>,
+) -> Html<String> {
     let posts = cache.snapshot();
-    Html(ui::render_journal_list_page(&posts))
+    let selected_tag = query
+        .tag
+        .map(|tag| tag.trim().to_ascii_lowercase())
+        .filter(|tag| !tag.is_empty());
+
+    let filtered_posts = match selected_tag.as_deref() {
+        Some(tag) => domain::filter_posts_by_tag(&posts, tag)
+            .into_iter()
+            .cloned()
+            .collect(),
+        None => posts.clone(),
+    };
+
+    Html(ui::render_journal_list_page(
+        &posts,
+        &filtered_posts,
+        selected_tag.as_deref(),
+    ))
 }
 
 async fn journal_post_handler(
@@ -109,8 +119,16 @@ async fn journal_post_handler(
     let post = cache.find_post_by_slug(&slug);
 
     match post {
-        Some(post) => (StatusCode::OK, Html(ui::render_journal_post_page(Some(&post), &slug))).into_response(),
-        None => (StatusCode::NOT_FOUND, Html(ui::render_journal_post_page(None, &slug))).into_response(),
+        Some(post) => (
+            StatusCode::OK,
+            Html(ui::render_journal_post_page(Some(&post), &slug)),
+        )
+            .into_response(),
+        None => (
+            StatusCode::NOT_FOUND,
+            Html(ui::render_journal_post_page(None, &slug)),
+        )
+            .into_response(),
     }
 }
 
@@ -140,7 +158,9 @@ async fn shutdown_signal() {
 
     #[cfg(unix)]
     let terminate = async {
-        if let Ok(mut signal) = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+        if let Ok(mut signal) =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        {
             let _ = signal.recv().await;
         }
     };

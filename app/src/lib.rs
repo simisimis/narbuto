@@ -52,7 +52,10 @@ pub async fn run() -> Result<(), AppError> {
     )?;
 
     if let Err(error) = refresh_worker.startup_sync(&cache).await {
-        tracing::warn!(?error, "startup content sync failed; continuing with empty/stale cache");
+        tracing::warn!(
+            ?error,
+            "startup content sync failed; continuing with empty/stale cache"
+        );
     }
 
     let refresh_task = refresh_worker.spawn_background_refresh(cache.clone());

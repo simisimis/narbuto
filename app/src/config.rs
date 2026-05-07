@@ -1,6 +1,5 @@
 use std::{
-    env,
-    fs,
+    env, fs,
     path::{Path, PathBuf},
     str::FromStr,
 };
@@ -32,10 +31,7 @@ pub enum ConfigError {
     #[error("environment variable {key} is not valid UTF-8")]
     EnvNotUnicode { key: String },
     #[error("invalid value for {key}: {reason}")]
-    InvalidEnvValue {
-        key: String,
-        reason: String,
-    },
+    InvalidEnvValue { key: String, reason: String },
 }
 
 type Result<T> = std::result::Result<T, ConfigError>;
@@ -134,7 +130,8 @@ impl AppConfig {
             self.server.port = port;
         }
 
-        if let Some(repository) = env_string(&["CONTENT_REPOSITORY", "NARBUTO_CONTENT_REPOSITORY"])? {
+        if let Some(repository) = env_string(&["CONTENT_REPOSITORY", "NARBUTO_CONTENT_REPOSITORY"])?
+        {
             self.content.repository = repository;
         }
         if let Some(branch) = env_string(&["CONTENT_BRANCH", "NARBUTO_CONTENT_BRANCH"])? {
@@ -156,9 +153,10 @@ impl AppConfig {
             self.content.github_token = normalize_secret(github_token);
         }
 
-        if let Some(interval_seconds) =
-            env_parse::<u64>(&["REFRESH_INTERVAL_SECONDS", "NARBUTO_REFRESH_INTERVAL_SECONDS"])?
-        {
+        if let Some(interval_seconds) = env_parse::<u64>(&[
+            "REFRESH_INTERVAL_SECONDS",
+            "NARBUTO_REFRESH_INTERVAL_SECONDS",
+        ])? {
             self.refresh.interval_seconds = interval_seconds;
         }
         if let Some(timeout_seconds) =
@@ -178,7 +176,8 @@ impl AppConfig {
         if let Some(format) = env_parse::<LogFormat>(&["LOG_FORMAT", "NARBUTO_LOG_FORMAT"])? {
             self.logging.format = format;
         }
-        if let Some(otlp_endpoint) = env_string(&["OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_ENDPOINT"])? {
+        if let Some(otlp_endpoint) = env_string(&["OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_ENDPOINT"])?
+        {
             self.logging.otlp_endpoint = normalize_otlp_endpoint(otlp_endpoint);
         }
 
@@ -343,15 +342,17 @@ impl FileAppConfig {
             return Ok(None);
         }
 
-        let raw = fs::read_to_string(&resolved_path).map_err(|source| ConfigError::ConfigFileRead {
-            path: resolved_path.clone(),
-            source,
-        })?;
+        let raw =
+            fs::read_to_string(&resolved_path).map_err(|source| ConfigError::ConfigFileRead {
+                path: resolved_path.clone(),
+                source,
+            })?;
 
-        let config: FileAppConfig = toml::from_str(&raw).map_err(|source| ConfigError::ConfigFileParse {
-            path: resolved_path,
-            source,
-        })?;
+        let config: FileAppConfig =
+            toml::from_str(&raw).map_err(|source| ConfigError::ConfigFileParse {
+                path: resolved_path,
+                source,
+            })?;
 
         Ok(Some(config))
     }
@@ -401,7 +402,7 @@ fn env_string(keys: &[&str]) -> Result<Option<String>> {
             Err(env::VarError::NotUnicode(_)) => {
                 return Err(ConfigError::EnvNotUnicode {
                     key: (*key).to_string(),
-                })
+                });
             }
         }
     }
@@ -435,17 +436,19 @@ where
     for key in keys {
         match env::var(key) {
             Ok(value) => {
-                let parsed = value.parse::<T>().map_err(|error| ConfigError::InvalidEnvValue {
-                    key: (*key).to_string(),
-                    reason: error.to_string(),
-                })?;
+                let parsed = value
+                    .parse::<T>()
+                    .map_err(|error| ConfigError::InvalidEnvValue {
+                        key: (*key).to_string(),
+                        reason: error.to_string(),
+                    })?;
                 return Ok(Some(parsed));
             }
             Err(env::VarError::NotPresent) => continue,
             Err(env::VarError::NotUnicode(_)) => {
                 return Err(ConfigError::EnvNotUnicode {
                     key: (*key).to_string(),
-                })
+                });
             }
         }
     }

@@ -1,15 +1,11 @@
 use opentelemetry::trace::TracerProvider as _;
 use opentelemetry_appender_tracing::layer::OpenTelemetryTracingBridge;
 use opentelemetry_otlp::WithExportConfig;
-use opentelemetry_sdk::{
-    logs::SdkLoggerProvider,
-    trace::SdkTracerProvider,
-};
+use opentelemetry_sdk::{logs::SdkLoggerProvider, trace::SdkTracerProvider};
 use thiserror::Error;
 use tracing::Level;
 use tracing_subscriber::{
-    EnvFilter,
-    fmt,
+    EnvFilter, fmt,
     layer::SubscriberExt,
     util::{SubscriberInitExt, TryInitError},
 };
