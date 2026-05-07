@@ -34,7 +34,15 @@ pub enum ContentError {
     },
     #[error("missing required '{field}' metadata in project '{slug}'")]
     MissingRequiredMetadata { slug: String, field: &'static str },
-    #[error("invalid 'status' metadata value '{value}' in project '{slug}' (allowed: backlog|ongoing|done)")]
+    #[error("invalid '{field}' metadata in project '{slug}': {reason}")]
+    InvalidMetadataFormat {
+        slug: String,
+        field: &'static str,
+        reason: String,
+    },
+    #[error(
+        "invalid 'status' metadata value '{value}' in project '{slug}' (allowed: backlog|ongoing|done)"
+    )]
     InvalidStatus { slug: String, value: String },
     #[error("content refresh timed out after {timeout_seconds}s")]
     RefreshTimeout { timeout_seconds: u64 },

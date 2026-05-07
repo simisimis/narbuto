@@ -1,7 +1,4 @@
-use std::sync::{
-    Arc,
-    RwLock,
-};
+use std::sync::{Arc, RwLock};
 
 use crate::domain::Post;
 
@@ -55,10 +52,12 @@ impl ContentCache {
 
     #[must_use]
     pub fn find_post_by_slug(&self, slug: &str) -> Option<Post> {
-        self.posts
-            .read()
-            .ok()
-            .and_then(|posts| posts.iter().find(|post| post.metadata.slug == slug).cloned())
+        self.posts.read().ok().and_then(|posts| {
+            posts
+                .iter()
+                .find(|post| post.metadata.slug == slug)
+                .cloned()
+        })
     }
 }
 
@@ -77,10 +76,7 @@ pub(crate) fn apply_refresh_result(
 
 #[cfg(test)]
 mod tests {
-    use crate::domain::{
-        PostMetadata,
-        ProjectStatus,
-    };
+    use crate::domain::{PostMetadata, ProjectStatus};
 
     use super::*;
 

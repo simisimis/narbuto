@@ -1,32 +1,14 @@
-use std::time::{
-    Duration,
-    SystemTime,
-    UNIX_EPOCH,
-};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use tokio::time::{
-    sleep,
-    timeout,
-};
-use tracing::{
-    info,
-    warn,
-};
+use tokio::time::{sleep, timeout};
+use tracing::{info, warn};
 
-use crate::config::{
-    ContentSourceConfig,
-    RefreshConfig,
-};
+use crate::config::{ContentSourceConfig, RefreshConfig};
 
 use super::{
-    ContentCache,
-    GitHubContentClient,
-    build_posts_from_documents,
+    ContentCache, GitHubContentClient, build_posts_from_documents,
     cache::apply_refresh_result,
-    error::{
-        ContentError,
-        Result,
-    },
+    error::{ContentError, Result},
 };
 
 #[derive(Debug, Clone)]
@@ -66,11 +48,19 @@ impl ContentRefreshWorker {
             match apply_refresh_result(&cache, refresh_result) {
                 Ok(()) => {
                     success_total = success_total.saturating_add(1);
-                    info!(success_total, failure_total, "background content refresh succeeded");
+                    info!(
+                        success_total,
+                        failure_total, "background content refresh succeeded"
+                    );
                 }
                 Err(error) => {
                     failure_total = failure_total.saturating_add(1);
-                    warn!(?error, success_total, failure_total, "background content refresh failed; keeping stale cache");
+                    warn!(
+                        ?error,
+                        success_total,
+                        failure_total,
+                        "background content refresh failed; keeping stale cache"
+                    );
                 }
             }
         }
@@ -94,7 +84,10 @@ impl ContentRefreshWorker {
                     let error = ContentError::RefreshTimeout {
                         timeout_seconds: self.refresh.timeout_seconds,
                     };
-                    warn!(?error, attempt, attempts, "content refresh attempt timed out");
+                    warn!(
+                        ?error,
+                        attempt, attempts, "content refresh attempt timed out"
+                    );
                     last_error = Some(error);
                 }
             }

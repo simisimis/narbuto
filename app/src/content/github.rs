@@ -2,22 +2,13 @@ use std::cmp::Ordering;
 
 use reqwest::{
     Client,
-    header::{
-        ACCEPT,
-        AUTHORIZATION,
-        HeaderMap,
-        HeaderValue,
-        USER_AGENT,
-    },
+    header::{ACCEPT, AUTHORIZATION, HeaderMap, HeaderValue, USER_AGENT},
 };
 use serde::Deserialize;
 
 use crate::config::ContentSourceConfig;
 
-use super::error::{
-    ContentError,
-    Result,
-};
+use super::error::{ContentError, Result};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProjectMarkdownFile {
@@ -52,7 +43,10 @@ impl GitHubContentClient {
             HeaderValue::from_str("narbuto/0.1")
                 .map_err(|source| ContentError::InvalidHeaderValue { source })?,
         );
-        headers.insert(ACCEPT, HeaderValue::from_static("application/vnd.github+json"));
+        headers.insert(
+            ACCEPT,
+            HeaderValue::from_static("application/vnd.github+json"),
+        );
 
         if let Some(token) = config.github_token.as_deref() {
             let value = HeaderValue::from_str(&format!("Bearer {token}"))
@@ -76,7 +70,9 @@ impl GitHubContentClient {
             let child_entries = self.list_contents(&entry.path).await?;
             let files = child_entries
                 .into_iter()
-                .filter(|child| child.kind == "file" && child.name.to_ascii_lowercase().ends_with(".md"))
+                .filter(|child| {
+                    child.kind == "file" && child.name.to_ascii_lowercase().ends_with(".md")
+                })
                 .filter_map(|child| {
                     child.download_url.map(|download_url| ProjectMarkdownFile {
                         name: child.name,
@@ -92,7 +88,11 @@ impl GitHubContentClient {
             });
         }
 
-        projects.sort_by(|left, right| left.slug.to_ascii_lowercase().cmp(&right.slug.to_ascii_lowercase()));
+        projects.sort_by(|left, right| {
+            left.slug
+                .to_ascii_lowercase()
+                .cmp(&right.slug.to_ascii_lowercase())
+        });
         Ok(projects)
     }
 
@@ -166,17 +166,25 @@ impl GitHubContentClient {
     }
 }
 
-pub(crate) fn compare_project_file_names(left: &ProjectMarkdownFile, right: &ProjectMarkdownFile) -> Ordering {
+pub(crate) fn compare_project_file_names(
+    left: &ProjectMarkdownFile,
+    right: &ProjectMarkdownFile,
+) -> Ordering {
     let left_index = numeric_prefix(&left.name);
     let right_index = numeric_prefix(&right.name);
 
     match (left_index, right_index) {
-        (Some(left_n), Some(right_n)) => left_n
-            .cmp(&right_n)
-            .then_with(|| left.name.to_ascii_lowercase().cmp(&right.name.to_ascii_lowercase())),
+        (Some(left_n), Some(right_n)) => left_n.cmp(&right_n).then_with(|| {
+            left.name
+                .to_ascii_lowercase()
+                .cmp(&right.name.to_ascii_lowercase())
+        }),
         (Some(_), None) => Ordering::Less,
         (None, Some(_)) => Ordering::Greater,
-        (None, None) => left.name.to_ascii_lowercase().cmp(&right.name.to_ascii_lowercase()),
+        (None, None) => left
+            .name
+            .to_ascii_lowercase()
+            .cmp(&right.name.to_ascii_lowercase()),
     }
 }
 
@@ -229,7 +237,18 @@ mod tests {
 
         files.sort_by(compare_project_file_names);
 
-        let names = files.iter().map(|file| file.name.as_str()).collect::<Vec<_>>();
-        assert_eq!(names, vec!["1-vision.md", "2-implementation.md", "10-final.md", "appendix.md"]);
+        let names = files
+            .iter()
+            .map(|file| file.name.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            names,
+            vec![
+                "1-vision.md",
+                "2-implementation.md",
+                "10-final.md",
+                "appendix.md"
+            ]
+        );
     }
 }
