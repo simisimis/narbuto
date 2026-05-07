@@ -1,6 +1,15 @@
+---
+type: architecture
+feature_id: 000
+feature_slug: project-init
+status: completed
+created: 2026-05-07
+updated: 2026-05-07
+---
+
 # Architecture: Rust Application Layout
 
-Related product document: `tasks/prd-rust-learning-home-website.md`.
+Related product document: `prd.md`.
 
 ## Purpose
 Define an implementation structure that supports the PRD while keeping the codebase simple, modular, testable, and easy to evolve.
@@ -49,7 +58,13 @@ Recommended layout:
 │   │   ├── web/                   # axum router, handlers, health endpoints
 │   │   └── ui/                    # dioxus pages, components, theme behavior
 │   └── tests/                     # integration and end-to-end behavior tests
-├── tasks/
+├── .planning/
+│   └── features/
+│       └── 000-project-init/
+│           ├── prd.md
+│           ├── tasks.md
+│           ├── architecture.md
+│           └── tasks/
 └── LICENSE
 ```
 

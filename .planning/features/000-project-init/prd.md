@@ -1,6 +1,15 @@
+---
+type: prd
+feature_id: 000
+feature_slug: project-init
+status: completed
+created: 2026-05-07
+updated: 2026-05-07
+---
+
 # Product Requirements Document (PRD): Rust Learning Home Website
 
-Related architecture document: `tasks/arch-rust-workspace-layout.md`.
+Related architecture document: `architecture.md`.
 
 ## 1. Introduction / Overview
 Build a new personal website in Rust using Axum and Dioxus to replace the old static site in `src/`.
@@ -64,7 +73,7 @@ The project is also a practical home-lab learning exercise for modern Rust web l
 - Nix integration: project must define `flake.nix` with explicit outputs for app package and layered container image.
 - Nix toolchain source: use `github:nix-community/fenix` for Rust toolchain in both dev shell and build pipeline.
 - Content source: separate public GitHub repository with Markdown files.
-- This section defines constraints and expected behavior only; crate boundaries and repository layout live in `tasks/arch-rust-workspace-layout.md`.
+- This section defines constraints and expected behavior only; crate boundaries and repository layout live in `architecture.md`.
 - Recommended content ingestion for MVP:
   - startup fetch on application boot
   - fixed-interval background refresh from public HTTPS raw content endpoints
