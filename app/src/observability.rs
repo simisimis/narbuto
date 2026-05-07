@@ -42,9 +42,7 @@ pub fn init_logging(config: &LoggingConfig) -> Result<()> {
         LogLevel::Trace => Level::TRACE,
     };
 
-    let env_filter = EnvFilter::builder()
-        .with_default_directive(level.into())
-        .from_env_lossy();
+    let env_filter = EnvFilter::default().add_directive(level.into());
 
     if let Some(endpoint) = config.otlp_endpoint.as_deref() {
         let span_exporter = opentelemetry_otlp::SpanExporter::builder()
