@@ -251,4 +251,33 @@ mod tests {
             ]
         );
     }
+
+    #[test]
+    fn sorts_non_prefixed_files_lexicographically_case_insensitive() {
+        let mut files = [
+            ProjectMarkdownFile {
+                name: "beta.md".to_string(),
+                path: String::new(),
+                download_url: String::new(),
+            },
+            ProjectMarkdownFile {
+                name: "Alpha.md".to_string(),
+                path: String::new(),
+                download_url: String::new(),
+            },
+            ProjectMarkdownFile {
+                name: "zeta.md".to_string(),
+                path: String::new(),
+                download_url: String::new(),
+            },
+        ];
+
+        files.sort_by(compare_project_file_names);
+
+        let names = files
+            .iter()
+            .map(|file| file.name.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(names, vec!["Alpha.md", "beta.md", "zeta.md"]);
+    }
 }

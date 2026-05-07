@@ -107,4 +107,57 @@ mod tests {
         assert_eq!(snapshot.len(), 1);
         assert_eq!(snapshot[0].metadata.slug, "old");
     }
+
+    #[test]
+    fn replaces_cache_when_refresh_succeeds() {
+        let cache = ContentCache::new();
+        cache.replace_posts(vec![Post {
+            metadata: PostMetadata {
+                title: "Old".to_string(),
+                slug: "old".to_string(),
+                summary: String::new(),
+                date: "2026-01-01".to_string(),
+                tags: vec!["legacy".to_string()],
+                status: ProjectStatus::Done,
+            },
+            body_html: "<p>old</p>".to_string(),
+        }]);
+
+        let new_posts = vec![Post {
+            metadata: PostMetadata {
+                title: "New".to_string(),
+                slug: "new".to_string(),
+                summary: String::new(),
+                date: "2026-02-01".to_string(),
+                tags: vec!["iot".to_string()],
+                status: ProjectStatus::Ongoing,
+            },
+            body_html: "<p>new</p>".to_string(),
+        }];
+
+        apply_refresh_result(&cache, Ok(new_posts)).expect("refresh success should replace cache");
+
+        let snapshot = cache.snapshot();
+        assert_eq!(snapshot.len(), 1);
+        assert_eq!(snapshot[0].metadata.slug, "new");
+    }
+
+    #[test]
+    fn finds_post_by_slug() {
+        let cache = ContentCache::new();
+        cache.replace_posts(vec![Post {
+            metadata: PostMetadata {
+                title: "Lookup".to_string(),
+                slug: "lookup".to_string(),
+                summary: String::new(),
+                date: "2026-03-01".to_string(),
+                tags: vec!["nix".to_string()],
+                status: ProjectStatus::Backlog,
+            },
+            body_html: "<p>lookup</p>".to_string(),
+        }]);
+
+        assert!(cache.find_post_by_slug("lookup").is_some());
+        assert!(cache.find_post_by_slug("missing").is_none());
+    }
 }

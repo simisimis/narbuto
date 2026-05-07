@@ -372,4 +372,100 @@ body"#
             ContentError::InvalidMetadataFormat { field: "date", .. }
         ));
     }
+
+    #[test]
+    fn normalizes_and_deduplicates_tags() {
+        let documents = vec![ProjectDocument {
+            slug: "tags".to_string(),
+            markdown: r#"---
+title: "Tags"
+date: "2026-05-01"
+tags: ["IoT", "iot", " rust "]
+summary: "tag cleanup"
+status: "ongoing"
+---
+body"#
+                .to_string(),
+        }];
+
+        let posts = build_posts_from_documents(documents).expect("valid tags");
+        assert_eq!(posts[0].metadata.tags, vec!["iot", "rust"]);
+    }
+
+    #[test]
+    fn rejects_invalid_slug_metadata() {
+        let documents = vec![ProjectDocument {
+            slug: "project".to_string(),
+            markdown: r#"---
+title: "Project"
+slug: "Bad--Slug"
+date: "2026-05-01"
+tags: ["iot"]
+summary: "bad slug"
+status: "ongoing"
+---
+body"#
+                .to_string(),
+        }];
+
+        let error = build_posts_from_documents(documents).expect_err("invalid slug must fail");
+        assert!(matches!(
+            error,
+            ContentError::InvalidMetadataFormat { field: "slug", .. }
+        ));
+    }
+
+    #[test]
+    fn validates_leap_year_dates() {
+        let leap_ok = vec![ProjectDocument {
+            slug: "leap-ok".to_string(),
+            markdown: r#"---
+title: "Leap"
+date: "2024-02-29"
+tags: ["iot"]
+summary: "ok"
+status: "done"
+---
+body"#
+                .to_string(),
+        }];
+        let leap_bad = vec![ProjectDocument {
+            slug: "leap-bad".to_string(),
+            markdown: r#"---
+title: "Not Leap"
+date: "2025-02-29"
+tags: ["iot"]
+summary: "bad"
+status: "done"
+---
+body"#
+                .to_string(),
+        }];
+
+        assert!(build_posts_from_documents(leap_ok).is_ok());
+        let error = build_posts_from_documents(leap_bad).expect_err("non-leap year should fail");
+        assert!(matches!(
+            error,
+            ContentError::InvalidMetadataFormat { field: "date", .. }
+        ));
+    }
+
+    #[test]
+    fn rejects_unknown_status() {
+        let documents = vec![ProjectDocument {
+            slug: "status".to_string(),
+            markdown: r#"---
+title: "Status"
+date: "2026-05-01"
+tags: ["iot"]
+summary: "bad status"
+status: "in-progress"
+---
+body"#
+                .to_string(),
+        }];
+
+        let error = build_posts_from_documents(documents).expect_err("unknown status must fail");
+        assert!(matches!(error, ContentError::InvalidStatus { .. }));
+    }
 }
