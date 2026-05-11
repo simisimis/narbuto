@@ -4,7 +4,7 @@ feature_id: 001
 feature_slug: tailwind-daisyui-theming-migration
 task_id: 003
 task_slug: add-status-bar-theme-dropdown-and-persistence
-status: pending
+status: completed
 created: 2026-05-11
 updated: 2026-05-11
 ---
@@ -29,12 +29,12 @@ Add a theme dropdown in the status bar that applies selected theme immediately a
 - Legacy styling removal.
 
 ## Step checklist
-- [ ] Add theme dropdown control to status bar.
-- [ ] Bind options to theme list from Task 002.
-- [ ] Apply theme on change event.
-- [ ] Persist selected theme.
-- [ ] Restore persisted theme during app initialization.
-- [ ] Validate no-reload behavior.
+- [x] Add theme dropdown control to status bar.
+- [x] Bind options to theme list from Task 002.
+- [x] Apply theme on change event.
+- [x] Persist selected theme.
+- [x] Restore persisted theme during app initialization.
+- [x] Validate no-reload behavior.
 
 ## Acceptance criteria
 - Theme dropdown is visible in status bar.
@@ -46,4 +46,10 @@ Add a theme dropdown in the status bar that applies selected theme immediately a
 - Keep dropdown implementation simple and accessible.
 
 ## Completion notes
-- Pending.
+- Replaced cycling theme button with a status-bar dropdown (`<select id="theme-select">`).
+- Dropdown options are populated from `NARBUTO_THEMES` (comma-separated), always including `light` and `dark` by default.
+- On selection change, theme applies immediately via `data-theme` without page reload.
+- Selected value is persisted in `localStorage` and restored on page load.
+- Verified with:
+  - `cd app && cargo check`
+  - `cd app && cargo test -q`

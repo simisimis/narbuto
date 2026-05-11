@@ -1,6 +1,7 @@
 use crate::domain::Post;
 
 const APP_STYLES: &str = include_str!("styles.generated.css");
+const DEFAULT_THEMES: &[&str] = &["light", "dark"];
 
 #[derive(Debug, Clone, Default)]
 pub struct UiState {
@@ -213,6 +214,10 @@ fn render_filter_links(tags: &[String], selected_tag: Option<&str>) -> String {
 
 fn render_page(title: &str, content: &str) -> String {
     let app_styles = APP_STYLES;
+    let available_themes = configured_theme_names();
+    let theme_names = theme_names_json(&available_themes);
+    let default_theme = default_theme_name(&available_themes);
+
     format!(
         r#"<!doctype html>
 <html lang="en" data-theme="light">
@@ -291,7 +296,7 @@ fn render_page(title: &str, content: &str) -> String {
       }}
 
       .link,
-      .theme-toggle {{
+      .theme-select {{
         border: 1px solid var(--border);
         background: var(--card);
         color: var(--fg);
@@ -301,7 +306,7 @@ fn render_page(title: &str, content: &str) -> String {
         text-decoration: none;
       }}
 
-      .theme-toggle {{ cursor: pointer; }}
+      .theme-select {{ cursor: pointer; }}
 
       .container {{
         max-width: 960px;
@@ -405,7 +410,7 @@ fn render_page(title: &str, content: &str) -> String {
         <a class="brand" href="/">Narbuto</a>
         <nav class="actions">
           <a class="link btn btn-ghost btn-sm" href="/journal">Journal</a>
-          <button class="theme-toggle btn btn-sm" type="button" id="theme-toggle">Theme: System</button>
+          <select class="theme-select select select-sm" id="theme-select" aria-label="Theme selector"></select>
         </nav>
       </div>
     </header>
@@ -418,14 +423,19 @@ fn render_page(title: &str, content: &str) -> String {
       (() => {{
         const key = "narbuto.theme";
         const root = document.documentElement;
-        const btn = document.getElementById("theme-toggle");
-        const labels = {{ system: "System", light: "Light", dark: "Dark" }};
-        const cycle = {{ system: "light", light: "dark", dark: "system" }};
+        const select = document.getElementById("theme-select");
+        const availableThemes = {theme_names};
+        const defaultTheme = "{default_theme}";
+        const labels = Object.fromEntries(availableThemes.map((theme) => [
+          theme,
+          theme.charAt(0).toUpperCase() + theme.slice(1),
+        ]));
+        labels.system = "System";
 
         function readStoredTheme() {{
           try {{
             const value = localStorage.getItem(key);
-            if (value === "light" || value === "dark" || value === "system") {{
+            if (value === "system" || availableThemes.includes(value)) {{
               return value;
             }}
           }} catch (_) {{}}
@@ -438,26 +448,39 @@ fn render_page(title: &str, content: &str) -> String {
           }} catch (_) {{}}
         }}
 
-        function apply(theme) {{
-          const resolved = theme === "system"
-            ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
-            : theme;
-          root.setAttribute("data-theme", resolved);
-          if (btn) {{
-            btn.textContent = "Theme: " + labels[theme];
+        function resolveTheme(theme) {{
+          if (theme === "system") {{
+            const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+            return prefersDark && availableThemes.includes("dark") ? "dark" : defaultTheme;
+          }}
+
+          return availableThemes.includes(theme) ? theme : defaultTheme;
+        }}
+
+        function apply(themePreference) {{
+          const resolvedTheme = resolveTheme(themePreference);
+          root.setAttribute("data-theme", resolvedTheme);
+          root.dataset.themePreference = themePreference;
+
+          if (select) {{
+            select.value = themePreference;
           }}
         }}
 
-        apply(readStoredTheme());
+        if (select) {{
+          const options = ["system", ...availableThemes];
+          select.innerHTML = options
+            .map((theme) => `<option value="${{theme}}">${{labels[theme] || theme}}</option>`)
+            .join("");
 
-        if (btn) {{
-          btn.addEventListener("click", () => {{
-            const current = root.getAttribute("data-theme") || "system";
-            const next = cycle[current] || "system";
-            persistTheme(next);
-            apply(next);
+          select.addEventListener("change", () => {{
+            const nextTheme = select.value || "system";
+            persistTheme(nextTheme);
+            apply(nextTheme);
           }});
         }}
+
+        apply(readStoredTheme());
       }})();
     </script>
   </body>
@@ -465,6 +488,51 @@ fn render_page(title: &str, content: &str) -> String {
     )
 }
 
+fn configured_theme_names() -> Vec<String> {
+    let mut themes = DEFAULT_THEMES
+        .iter()
+        .map(|theme| (*theme).to_string())
+        .collect::<Vec<_>>();
+
+    if let Ok(configured) = std::env::var("NARBUTO_THEMES") {
+        for item in configured.split(',') {
+            let theme = item.trim().to_ascii_lowercase();
+            if is_valid_theme_name(&theme) && !themes.contains(&theme) {
+                themes.push(theme);
+            }
+        }
+    }
+
+    themes
+}
+
+fn is_valid_theme_name(theme: &str) -> bool {
+    !theme.is_empty()
+        && theme
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+}
+
+fn default_theme_name(themes: &[String]) -> String {
+    if themes.iter().any(|theme| theme == "light") {
+        "light".to_string()
+    } else {
+        themes
+            .first()
+            .cloned()
+            .unwrap_or_else(|| "light".to_string())
+    }
+}
+
+fn theme_names_json(themes: &[String]) -> String {
+    let names = themes
+        .iter()
+        .map(|theme| format!("\"{}\"", theme))
+        .collect::<Vec<_>>()
+        .join(",");
+
+    format!("[{names}]")
+}
 fn escape_html(raw: &str) -> String {
     raw.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -483,5 +551,6 @@ mod tests {
         assert!(html.contains("narbuto.theme"));
         assert!(html.contains("localStorage.getItem"));
         assert!(html.contains("localStorage.setItem"));
+        assert!(html.contains("theme-select"));
     }
 }
