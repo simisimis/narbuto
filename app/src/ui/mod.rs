@@ -1,5 +1,7 @@
 use crate::domain::Post;
 
+const APP_STYLES: &str = include_str!("styles.generated.css");
+
 #[derive(Debug, Clone, Default)]
 pub struct UiState {
     pub theme: Theme,
@@ -210,13 +212,15 @@ fn render_filter_links(tags: &[String], selected_tag: Option<&str>) -> String {
 }
 
 fn render_page(title: &str, content: &str) -> String {
+    let app_styles = APP_STYLES;
     format!(
         r#"<!doctype html>
-<html lang="en" data-theme="system">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
+    <style>{app_styles}</style>
     <style>
       :root {{
         color-scheme: light dark;
@@ -400,8 +404,8 @@ fn render_page(title: &str, content: &str) -> String {
       <div class="topbar-inner">
         <a class="brand" href="/">Narbuto</a>
         <nav class="actions">
-          <a class="link" href="/journal">Journal</a>
-          <button class="theme-toggle" type="button" id="theme-toggle">Theme: System</button>
+          <a class="link btn btn-ghost btn-sm" href="/journal">Journal</a>
+          <button class="theme-toggle btn btn-sm" type="button" id="theme-toggle">Theme: System</button>
         </nav>
       </div>
     </header>
@@ -435,7 +439,10 @@ fn render_page(title: &str, content: &str) -> String {
         }}
 
         function apply(theme) {{
-          root.setAttribute("data-theme", theme);
+          const resolved = theme === "system"
+            ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+            : theme;
+          root.setAttribute("data-theme", resolved);
           if (btn) {{
             btn.textContent = "Theme: " + labels[theme];
           }}
