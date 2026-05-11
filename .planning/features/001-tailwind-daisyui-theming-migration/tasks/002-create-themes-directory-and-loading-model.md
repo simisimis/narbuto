@@ -4,7 +4,7 @@ feature_id: 001
 feature_slug: tailwind-daisyui-theming-migration
 task_id: 002
 task_slug: create-themes-directory-and-loading-model
-status: pending
+status: completed
 created: 2026-05-11
 updated: 2026-05-11
 ---
@@ -30,11 +30,11 @@ Introduce a `themes/` directory with `<theme-name>.css` files and establish how 
 - Full app UI migration.
 
 ## Step checklist
-- [ ] Create `themes/` directory.
-- [ ] Add initial theme CSS files.
-- [ ] Add theme metadata/list mapping (name, value, file).
-- [ ] Implement theme apply method (without selector UI yet).
-- [ ] Verify switching via manual trigger/dev test.
+- [x] Create `themes/` directory.
+- [x] Add initial theme CSS files.
+- [x] Add theme metadata/list mapping (name, value, file).
+- [x] Implement theme apply method (without selector UI yet).
+- [x] Verify switching via manual trigger/dev test.
 
 ## Acceptance criteria
 - `themes/` directory exists with valid `<theme-name>.css` files.
@@ -46,4 +46,15 @@ Introduce a `themes/` directory with `<theme-name>.css` files and establish how 
 - Ensure file loading approach is compatible with current bundler/framework.
 
 ## Completion notes
-- Pending.
+- Added theme directory and initial files:
+  - `app/src/ui/themes/light.css`
+  - `app/src/ui/themes/dark.css`
+- Added theme loading model in `app/src/ui/mod.rs` using embedded file loading (`include_str!`) and a shared `THEME_DEFINITIONS` mapping.
+- Added runtime theme style injection via `<style id="runtime-theme-style"></style>` and JS apply logic that:
+  - resolves selected/system theme,
+  - applies `data-theme`,
+  - injects the selected theme CSS,
+  - persists/restores theme preference.
+- Verified with:
+  - `cd app && cargo check`
+  - `cd app && cargo test -q`
