@@ -18,8 +18,8 @@ This is a new unpublished app, so backward visual compatibility is not required.
 - Use Tailwind CSS as the utility-first styling foundation.
 - Use daisyUI default components/themes (minimal to no custom design system work).
 - Migrate the full app UI (all pages, layouts, and reusable components).
-- Add a `themes/` directory containing theme files in `<theme-name>.css` format.
 - Add a status bar theme dropdown so users can select and apply a theme at runtime.
+- Support configuring the allowed dropdown themes from daisyUI built-in theme names (while always keeping `light`/`dark` available).
 - Remove legacy styling approach and unused style files/config.
 - Leave the app in a clean, consistent, maintainable styling state.
 
@@ -32,8 +32,8 @@ This is a new unpublished app, so backward visual compatibility is not required.
 ## 4. Functional Requirements
 1. Tailwind CSS must be installed and configured for the project build system.
 2. daisyUI must be installed and enabled as a Tailwind plugin.
-3. A `themes/` directory must exist and contain theme files named `<theme-name>.css`.
-4. The status bar must include a theme dropdown listing available themes.
+3. The status bar must include a theme dropdown listing available themes.
+4. Theme dropdown options must come from configured daisyUI built-in theme names, with `light` and `dark` always available.
 5. Selecting a theme from the dropdown must apply that theme immediately without page reload.
 6. Theme selection must persist for the current user/session (for example via local storage or equivalent).
 7. All app routes/pages must render using Tailwind/daisyUI-based styling.
@@ -48,7 +48,7 @@ This is a new unpublished app, so backward visual compatibility is not required.
 - Configure Tailwind content paths to include all source files that render UI.
 - Add daisyUI plugin in Tailwind config using default daisyUI behavior.
 - Keep custom Tailwind theme extensions minimal unless required for functionality.
-- Implement theme discovery/loading based on files in `themes/`.
+- Configure daisyUI built-in themes in Tailwind output.
 - Implement status bar dropdown wiring to active theme state.
 - Persist selected theme in a stable client-side mechanism.
 - Replace style usage incrementally but ensure final merge state contains no legacy styling path.
@@ -83,6 +83,6 @@ This is a new unpublished app, so backward visual compatibility is not required.
 
 ## 10. Open Questions
 - Which package manager and exact framework version are in use (for final install/config commands)?
-- What is the initial list of themes to provide in `themes/` for v1?
+- What is the initial configured theme list for `NARBUTO_THEMES` in each environment?
 - Should dark mode be enabled now via daisyUI, or postponed?
 - Are there any third-party components that require custom wrappers for Tailwind/daisyUI compatibility?

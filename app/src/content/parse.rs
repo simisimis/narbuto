@@ -25,10 +25,10 @@ pub fn build_posts_from_documents(documents: Vec<ProjectDocument>) -> Result<Vec
         }
     }
 
-    if posts.is_empty() {
-        if let Some(error) = first_error {
-            return Err(error);
-        }
+    if posts.is_empty()
+        && let Some(error) = first_error
+    {
+        return Err(error);
     }
 
     posts.sort_by(|left, right| right.metadata.date.cmp(&left.metadata.date));
@@ -190,7 +190,7 @@ fn days_in_month(year: u32, month: u32) -> u32 {
 }
 
 fn is_leap_year(year: u32) -> bool {
-    (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
+    (year.is_multiple_of(4) && !year.is_multiple_of(100)) || year.is_multiple_of(400)
 }
 
 fn parse_status(slug: &str, value: Option<String>) -> Result<ProjectStatus> {

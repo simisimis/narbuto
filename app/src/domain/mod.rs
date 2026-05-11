@@ -56,8 +56,14 @@ mod tests {
 
     #[test]
     fn parses_status_case_insensitively() {
-        assert_eq!(ProjectStatus::parse(" backlog "), Some(ProjectStatus::Backlog));
-        assert_eq!(ProjectStatus::parse("ONGOING"), Some(ProjectStatus::Ongoing));
+        assert_eq!(
+            ProjectStatus::parse(" backlog "),
+            Some(ProjectStatus::Backlog)
+        );
+        assert_eq!(
+            ProjectStatus::parse("ONGOING"),
+            Some(ProjectStatus::Ongoing)
+        );
         assert_eq!(ProjectStatus::parse("done"), Some(ProjectStatus::Done));
         assert_eq!(ProjectStatus::parse("unknown"), None);
     }

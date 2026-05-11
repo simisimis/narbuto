@@ -21,12 +21,14 @@ pub fn render_landing_page() -> String {
     render_page(
         "Narbuto",
         r#"
-        <section class="hero">
-          <p class="eyebrow">Welcome</p>
-          <h1>life is under construction</h1>
-          <p class="lead">
-            Building in public. Shipping slowly. Learning constantly.
-          </p>
+        <section class="hero min-h-[40vh] place-items-start rounded-2xl border border-base-300 bg-base-100 p-8 shadow-sm">
+          <div class="max-w-2xl space-y-4">
+            <p class="badge badge-outline">Welcome</p>
+            <h1 class="text-4xl font-bold tracking-tight md:text-6xl">life is under construction</h1>
+            <p>
+              Building in public. Shipping slowly. Learning constantly.
+            </p>
+          </div>
         </section>
         "#,
     )
@@ -42,12 +44,14 @@ pub fn render_journal_list_page(
         return render_page(
             "Journal",
             r#"
-            <section class="hero">
-              <p class="eyebrow">Journal</p>
-              <h1>Posts are coming soon</h1>
-              <p class="lead">
-                Content sync is still warming up. Please check back in a moment.
-              </p>
+            <section class="hero min-h-[30vh] place-items-start rounded-2xl border border-base-300 bg-base-100 p-8 shadow-sm">
+              <div class="max-w-2xl space-y-4">
+                <p class="badge badge-outline">Journal</p>
+                <h1 class="text-4xl font-bold tracking-tight">Posts are coming soon</h1>
+                <p>
+                  Content sync is still warming up. Please check back in a moment.
+                </p>
+              </div>
             </section>
             "#,
         );
@@ -59,10 +63,12 @@ pub fn render_journal_list_page(
     let entries = if posts.is_empty() {
         let selected = escape_html(selected_tag.unwrap_or(""));
         format!(
-            r#"<article class="post-card">
-  <h2>No posts for this filter</h2>
-  <p class="lead">Filtering by tag <code>{selected}</code> returned no results.</p>
-  <div class="tags"><a class="tag active" href="/journal">Clear filter</a></div>
+            r#"<article class="card border border-base-300 bg-base-100 shadow-sm">
+  <div class="card-body gap-3">
+    <h2 class="card-title">No posts for this filter</h2>
+    <p>Filtering by tag <code>{selected}</code> returned no results.</p>
+    <div class="card-actions"><a class="btn btn-sm btn-primary" href="/journal">Clear filter</a></div>
+  </div>
 </article>"#,
         )
     } else {
@@ -77,17 +83,25 @@ pub fn render_journal_list_page(
                 .metadata
                 .tags
                 .iter()
-                .map(|tag| format!("<span class=\"tag\">{}</span>", escape_html(tag)))
+                .map(|tag| {
+                    format!(
+                        "<span class=\"badge badge-outline\">{}</span>",
+                        escape_html(tag)
+                    )
+                })
                 .collect::<Vec<_>>()
                 .join(" ");
 
             entries.push_str(&format!(
-                r#"<article class="post-card">
-  <p class="eyebrow">{date}</p>
-  <h2><a href="/journal/{slug}">{title}</a></h2>
-  <p class="lead">{summary}</p>
-  <div class="tags"><span class="tag status status-{status}">{status}</span> {tags}</div>
-</article>"#
+                r#"<article class="card border border-base-300 bg-base-100 shadow-sm">
+  <div class="card-body gap-3">
+    <p class="text-sm">{date}</p>
+    <h2 class="card-title text-2xl"><a class="link link-hover" href="/journal/{slug}">{title}</a></h2>
+    <p>{summary}</p>
+    <div class="flex flex-wrap items-center gap-2"><span class="badge {status_class}">{status}</span> {tags}</div>
+  </div>
+</article>"#,
+                status_class = status_badge_class(status)
             ));
         }
         entries
@@ -96,7 +110,7 @@ pub fn render_journal_list_page(
     let filter_message = selected_tag
         .map(|tag| {
             format!(
-                r#"<p class="eyebrow">Filtering by tag: <code>{}</code></p>"#,
+                r#"<p class="text-sm">Filtering by tag: <code>{}</code></p>"#,
                 escape_html(tag)
             )
         })
@@ -106,14 +120,16 @@ pub fn render_journal_list_page(
         "Journal",
         &format!(
             r#"
-            <section class="hero">
-              <p class="eyebrow">Journal</p>
-              <h1>Project notes</h1>
-              <p class="lead">Build logs pulled from GitHub project markdown.</p>
-              {filter_message}
+            <section class="hero min-h-[26vh] place-items-start rounded-2xl border border-base-300 bg-base-100 p-8 shadow-sm">
+              <div class="max-w-2xl space-y-4">
+                <p class="badge badge-outline">Journal</p>
+                <h1 class="text-4xl font-bold tracking-tight">Project notes</h1>
+                <p>Build logs pulled from GitHub project markdown.</p>
+                {filter_message}
+              </div>
             </section>
-            <nav class="filters">{filters}</nav>
-            <section class="posts">{entries}</section>
+            <nav class="mt-4 flex flex-wrap gap-2">{filters}</nav>
+            <section class="mt-4 grid gap-4">{entries}</section>
             "#
         ),
     )
@@ -131,7 +147,12 @@ pub fn render_journal_post_page(post: Option<&Post>, slug: &str) -> String {
                 .metadata
                 .tags
                 .iter()
-                .map(|tag| format!("<span class=\"tag\">{}</span>", escape_html(tag)))
+                .map(|tag| {
+                    format!(
+                        "<span class=\"badge badge-outline\">{}</span>",
+                        escape_html(tag)
+                    )
+                })
                 .collect::<Vec<_>>()
                 .join(" ");
 
@@ -139,15 +160,18 @@ pub fn render_journal_post_page(post: Option<&Post>, slug: &str) -> String {
                 &format!("Journal · {title}"),
                 &format!(
                     r#"
-            <section class="hero">
-              <p class="eyebrow">{date}</p>
-              <h1>{title}</h1>
-              <p class="lead">{summary}</p>
-              <div class="tags"><span class="tag status status-{status}">{status}</span> {tags}</div>
+            <section class="hero min-h-[24vh] place-items-start rounded-2xl border border-base-300 bg-base-100 p-8 shadow-sm">
+              <div class="max-w-2xl space-y-4">
+                <p class="text-sm">{date}</p>
+                <h1 class="text-4xl font-bold tracking-tight">{title}</h1>
+                <p>{summary}</p>
+                <div class="flex flex-wrap items-center gap-2"><span class="badge {status_class}">{status}</span> {tags}</div>
+              </div>
             </section>
-            <article class="post-body">{}</article>
+            <article class="card mt-4 border border-base-300 bg-base-100 shadow-sm"><div class="card-body">{}</div></article>
             "#,
-                    post.body_html
+                    post.body_html,
+                    status_class = status_badge_class(status)
                 ),
             )
         }
@@ -157,10 +181,12 @@ pub fn render_journal_post_page(post: Option<&Post>, slug: &str) -> String {
                 "Journal · Not found",
                 &format!(
                     r#"
-            <section class="hero">
-              <p class="eyebrow">Journal</p>
-              <h1>Post not found</h1>
-              <p class="lead">No post exists for slug <code>{safe_slug}</code>.</p>
+            <section class="hero min-h-[24vh] place-items-start rounded-2xl border border-base-300 bg-base-100 p-8 shadow-sm">
+              <div class="max-w-2xl space-y-4">
+                <p class="badge badge-outline">Journal</p>
+                <h1 class="text-4xl font-bold tracking-tight">Post not found</h1>
+                <p>No post exists for slug <code>{safe_slug}</code>.</p>
+              </div>
             </section>
             "#
                 ),
@@ -189,9 +215,9 @@ fn render_filter_links(tags: &[String], selected_tag: Option<&str>) -> String {
     let mut links = String::new();
 
     let all_class = if selected_tag.is_none() {
-        "tag active"
+        "btn btn-sm btn-primary"
     } else {
-        "tag"
+        "btn btn-sm btn-outline"
     };
     links.push_str(&format!(
         "<a class=\"{all_class}\" href=\"/journal\">all</a>"
@@ -199,9 +225,9 @@ fn render_filter_links(tags: &[String], selected_tag: Option<&str>) -> String {
 
     for tag in tags {
         let class = if selected_tag == Some(tag.as_str()) {
-            "tag active"
+            "btn btn-sm btn-primary"
         } else {
-            "tag"
+            "btn btn-sm btn-outline"
         };
         links.push_str(&format!(
             "<a class=\"{class}\" href=\"/journal?tag={tag}\">{tag}</a>",
@@ -210,6 +236,15 @@ fn render_filter_links(tags: &[String], selected_tag: Option<&str>) -> String {
     }
 
     links
+}
+
+fn status_badge_class(status: &str) -> &'static str {
+    match status {
+        "backlog" => "badge-warning",
+        "ongoing" => "badge-info",
+        "done" => "badge-success",
+        _ => "badge-neutral",
+    }
 }
 
 fn render_page(title: &str, content: &str) -> String {
@@ -226,196 +261,21 @@ fn render_page(title: &str, content: &str) -> String {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <style>{app_styles}</style>
-    <style>
-      :root {{
-        color-scheme: light dark;
-        --bg: #f6f7fb;
-        --fg: #1b1f2a;
-        --muted: #5a6375;
-        --card: #ffffff;
-        --border: #dfe3ee;
-        --accent: #4f7cff;
-      }}
-
-      html[data-theme="dark"] {{
-        --bg: #0f1116;
-        --fg: #e9ecf4;
-        --muted: #a8b0c0;
-        --card: #171b24;
-        --border: #2a3140;
-        --accent: #84a8ff;
-      }}
-
-      html[data-theme="light"] {{
-        --bg: #f6f7fb;
-        --fg: #1b1f2a;
-        --muted: #5a6375;
-        --card: #ffffff;
-        --border: #dfe3ee;
-        --accent: #4f7cff;
-      }}
-
-      * {{ box-sizing: border-box; }}
-
-      body {{
-        margin: 0;
-        font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
-        background: var(--bg);
-        color: var(--fg);
-      }}
-
-      .topbar {{
-        position: sticky;
-        top: 0;
-        z-index: 1;
-        background: color-mix(in srgb, var(--bg) 90%, transparent);
-        backdrop-filter: blur(6px);
-        border-bottom: 1px solid var(--border);
-      }}
-
-      .topbar-inner {{
-        max-width: 960px;
-        margin: 0 auto;
-        padding: 0.75rem 1rem;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-      }}
-
-      .brand {{
-        font-weight: 700;
-        text-decoration: none;
-        color: var(--fg);
-      }}
-
-      .actions {{
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-      }}
-
-      .link,
-      .theme-select {{
-        border: 1px solid var(--border);
-        background: var(--card);
-        color: var(--fg);
-        border-radius: 999px;
-        padding: 0.45rem 0.8rem;
-        font-size: 0.92rem;
-        text-decoration: none;
-      }}
-
-      .theme-select {{ cursor: pointer; }}
-
-      .container {{
-        max-width: 960px;
-        margin: 0 auto;
-        padding: 1.25rem 1rem 2rem;
-      }}
-
-      .hero {{
-        margin-top: 4vh;
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 16px;
-        padding: clamp(1.1rem, 3vw, 2rem);
-      }}
-
-      .eyebrow {{
-        margin: 0 0 0.5rem;
-        color: var(--muted);
-      }}
-
-      h1 {{
-        margin: 0;
-        line-height: 1.1;
-        font-size: clamp(1.7rem, 7vw, 3.2rem);
-      }}
-
-      h2 {{
-        margin: 0;
-        line-height: 1.2;
-      }}
-
-      h2 a {{
-        color: var(--fg);
-      }}
-
-      .lead {{
-        margin: 0.9rem 0 0;
-        color: var(--muted);
-        max-width: 60ch;
-      }}
-
-      .filters {{
-        margin-top: 1rem;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.35rem;
-      }}
-
-      .posts {{
-        margin-top: 1rem;
-        display: grid;
-        gap: 0.85rem;
-      }}
-
-      .post-card {{
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 14px;
-        padding: 1rem;
-      }}
-
-      .post-body {{
-        margin-top: 1rem;
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 14px;
-        padding: 1rem;
-        overflow-wrap: anywhere;
-      }}
-
-      .tags {{
-        margin-top: 0.65rem;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.35rem;
-      }}
-
-      .tag {{
-        border: 1px solid var(--border);
-        background: var(--bg);
-        border-radius: 999px;
-        padding: 0.1rem 0.5rem;
-        font-size: 0.82rem;
-        color: var(--muted);
-        text-decoration: none;
-      }}
-
-      .tag.active {{
-        border-color: var(--accent);
-        color: var(--accent);
-      }}
-
-      .status-backlog {{ border-color: #c6a700; color: #8a7200; }}
-      .status-ongoing {{ border-color: #2e6bff; color: #2e6bff; }}
-      .status-done {{ border-color: #238a3b; color: #238a3b; }}
-    </style>
   </head>
-  <body>
-    <header class="topbar">
-      <div class="topbar-inner">
-        <a class="brand" href="/">Narbuto</a>
-        <nav class="actions">
-          <a class="link btn btn-ghost btn-sm" href="/journal">Journal</a>
-          <select class="theme-select select select-sm" id="theme-select" aria-label="Theme selector"></select>
+  <body class="min-h-screen bg-base-200">
+    <header class="sticky top-0 z-10 border-b border-base-300 bg-base-100/90 backdrop-blur">
+      <div class="navbar mx-auto max-w-5xl px-4">
+        <div class="flex-1">
+          <a class="btn btn-ghost px-0 text-xl normal-case" href="/">Narbuto</a>
+        </div>
+        <nav class="flex-none items-center gap-2">
+          <a class="btn btn-ghost btn-sm" href="/journal">Journal</a>
+          <select class="select select-bordered select-sm w-44" id="theme-select" aria-label="Theme selector"></select>
         </nav>
       </div>
     </header>
 
-    <main class="container">
+    <main class="mx-auto w-full max-w-5xl px-4 py-6">
       {content}
     </main>
 
