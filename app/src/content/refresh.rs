@@ -112,7 +112,7 @@ impl ContentRefreshWorker {
 
     fn refresh_interval_with_jitter(&self) -> Duration {
         let base = self.refresh.interval_seconds;
-        let max_jitter = (base / 10).max(1).min(30);
+        let max_jitter = (base / 10).clamp(1, 30);
         let jitter = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|duration| (duration.subsec_nanos() as u64) % (max_jitter + 1))

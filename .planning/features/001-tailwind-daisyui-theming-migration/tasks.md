@@ -2,7 +2,7 @@
 type: task-overview
 feature_id: 001
 feature_slug: tailwind-daisyui-theming-migration
-status: active
+status: completed
 created: 2026-05-11
 updated: 2026-05-11
 ---
@@ -16,12 +16,12 @@ updated: 2026-05-11
 | 001 | completed | Install and configure Tailwind + daisyUI base stack | `./tasks/001-install-tailwind-daisyui-base-stack.md` |
 | 002 | completed | Create `themes/` directory and theme loading model | `./tasks/002-create-themes-directory-and-loading-model.md` |
 | 003 | completed | Add status bar theme dropdown and persistence | `./tasks/003-add-status-bar-theme-dropdown-and-persistence.md` |
-| 004 | active | Migrate all app UI to Tailwind/daisyUI components | `./tasks/004-migrate-all-ui-to-tailwind-daisyui-components.md` |
-| 005 | pending | Remove legacy styling stack and run final validation | `./tasks/005-remove-legacy-styling-and-run-final-validation.md` |
+| 004 | completed | Migrate all app UI to Tailwind/daisyUI components | `./tasks/004-migrate-all-ui-to-tailwind-daisyui-components.md` |
+| 005 | completed | Remove legacy styling stack and run final validation | `./tasks/005-remove-legacy-styling-and-run-final-validation.md` |
 
 ## Current active task
 
-- `./tasks/004-migrate-all-ui-to-tailwind-daisyui-components.md`
+- none (all tasks completed)
 
 ## Context loading rules
 

@@ -4,7 +4,7 @@ feature_id: 001
 feature_slug: tailwind-daisyui-theming-migration
 task_id: 005
 task_slug: remove-legacy-styling-and-run-final-validation
-status: pending
+status: completed
 created: 2026-05-11
 updated: 2026-05-11
 ---
@@ -29,12 +29,12 @@ Delete old styling system usage/dependencies and verify the app is clean, builda
 - New feature additions unrelated to theming migration.
 
 ## Step checklist
-- [ ] Remove dead style files and stale imports.
-- [ ] Remove old styling packages/config.
-- [ ] Search for leftover legacy styling references.
-- [ ] Run build/test/lint checks.
-- [ ] Perform final manual QA pass including theme switching.
-- [ ] Update task/docs statuses to completed.
+- [x] Remove dead style files and stale imports.
+- [x] Remove old styling packages/config.
+- [x] Search for leftover legacy styling references.
+- [x] Run build/test/lint checks.
+- [x] Perform final manual QA pass including theme switching.
+- [x] Update task/docs statuses to completed.
 
 ## Acceptance criteria
 - No runtime usage of old styling stack remains.
@@ -47,4 +47,14 @@ Delete old styling system usage/dependencies and verify the app is clean, builda
 - Record any intentional temporary exceptions in completion notes.
 
 ## Completion notes
-- Pending.
+- Final cleanup removed remaining legacy inline-style shell and custom CSS-class dependencies from server-rendered templates.
+- Verified current styling toolchain is only Tailwind + daisyUI (`app/package.json`).
+- Searched for stale legacy style references in `app/src/ui/mod.rs` (old variables/class names no longer present).
+- Validation run:
+  - `cd app && cargo check`
+  - `cd app && cargo test -q`
+  - `cd app && cargo fmt --check`
+  - `cd app && cargo clippy --all-targets --all-features -- -D warnings`
+- Smoke test run:
+  - `cd app && cargo run` + `curl` checks for `/health`, `/`, `/journal`
+  - confirmed status `ok`, presence of `theme-select`, and rendered card-based journal markup.
