@@ -48,6 +48,12 @@ async fn routes_cover_filtering_fallback_and_health_behavior() {
     let cache = ContentCache::new();
     let app = build_router(cache.clone());
 
+    let (status, html) = response_html(app.clone(), "/").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(html.contains("life is under construction"));
+    assert!(html.contains("narbuto.theme"));
+    assert!(html.contains("theme-select"));
+
     let (status, html) = response_html(app.clone(), "/journal").await;
     assert_eq!(status, StatusCode::OK);
     assert!(html.contains("Posts are coming soon"));
@@ -67,6 +73,11 @@ async fn routes_cover_filtering_fallback_and_health_behavior() {
     assert_eq!(status, StatusCode::OK);
     assert!(html.contains("No posts for this filter"));
     assert!(html.contains("Clear filter"));
+
+    let (status, html) = response_html(app.clone(), "/journal/iot-project").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(html.contains("iot-project"));
+    assert!(html.contains("<p>body</p>"));
 
     let (status, html) = response_html(app.clone(), "/journal/missing").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
