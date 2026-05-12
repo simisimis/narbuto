@@ -46,20 +46,22 @@ pub async fn run() -> Result<(), AppError> {
     let application = bootstrap(config);
 
     let cache = content::ContentCache::new();
+    let probes = web::ProbeState::new();
     let refresh_worker = content::ContentRefreshWorker::new(
         application.config.content.clone(),
         application.config.refresh.clone(),
     )?;
 
-    if let Err(error) = refresh_worker.startup_sync(&cache).await {
+    if let Err(error) = refresh_worker.startup_sync(&cache, &probes).await {
         tracing::warn!(
             ?error,
+            readiness = ?probes.readiness(),
             "startup content sync failed; continuing with empty/stale cache"
         );
     }
 
-    let refresh_task = refresh_worker.spawn_background_refresh(cache.clone());
-    let result = web::serve(&application.config.server, cache).await;
+    let refresh_task = refresh_worker.spawn_background_refresh(cache.clone(), probes.clone());
+    let result = web::serve(&application.config.server, cache, probes).await;
     refresh_task.abort();
 
     result.map_err(AppError::from)

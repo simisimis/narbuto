@@ -5,7 +5,7 @@ use axum::{
 use narbuto::{
     content::ContentCache,
     domain::{Post, PostMetadata, ProjectStatus},
-    web::build_router,
+    web::{ProbeState, build_router},
 };
 use tower::ServiceExt;
 
@@ -46,7 +46,8 @@ async fn response_html(app: axum::Router, uri: &str) -> (StatusCode, String) {
 #[tokio::test]
 async fn routes_cover_filtering_fallback_and_health_behavior() {
     let cache = ContentCache::new();
-    let app = build_router(cache.clone());
+    let probes = ProbeState::new();
+    let app = build_router(cache.clone(), probes.clone());
 
     let (status, html) = response_html(app.clone(), "/").await;
     assert_eq!(status, StatusCode::OK);
@@ -83,6 +84,65 @@ async fn routes_cover_filtering_fallback_and_health_behavior() {
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert!(html.contains("Post not found"));
     assert!(html.contains("missing"));
+
+    let response = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/livez")
+                .header(header::ACCEPT, "application/json")
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("body bytes");
+    let payload = String::from_utf8(body.to_vec()).expect("utf8 body");
+    assert_eq!(payload, r#"{"status":"ok"}"#);
+
+    let response = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/readyz")
+                .header(header::ACCEPT, "application/json")
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    let body = to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("body bytes");
+    let payload = String::from_utf8(body.to_vec()).expect("utf8 body");
+    assert_eq!(payload, r#"{"status":"not_ready"}"#);
+
+    probes.mark_ready();
+
+    let response = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/readyz")
+                .header(header::ACCEPT, "application/json")
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("body bytes");
+    let payload = String::from_utf8(body.to_vec()).expect("utf8 body");
+    assert_eq!(payload, r#"{"status":"ok"}"#);
 
     let response = app
         .oneshot(

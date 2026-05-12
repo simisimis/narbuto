@@ -3,7 +3,10 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::time::{sleep, timeout};
 use tracing::{info, warn};
 
-use crate::config::{ContentSourceConfig, RefreshConfig};
+use crate::{
+    config::{ContentSourceConfig, RefreshConfig},
+    web::ProbeState,
+};
 
 use super::{
     ContentCache, GitHubContentClient, build_posts_from_documents,
@@ -23,21 +26,26 @@ impl ContentRefreshWorker {
         Ok(Self { client, refresh })
     }
 
-    pub async fn startup_sync(&self, cache: &ContentCache) -> Result<()> {
+    pub async fn startup_sync(&self, cache: &ContentCache, probes: &ProbeState) -> Result<()> {
         let posts = self.fetch_posts_with_retry().await?;
         let count = posts.len();
         apply_refresh_result(cache, Ok(posts))?;
+        probes.mark_ready();
         info!(posts = count, "startup content sync completed");
         Ok(())
     }
 
-    pub fn spawn_background_refresh(self, cache: ContentCache) -> tokio::task::JoinHandle<()> {
+    pub fn spawn_background_refresh(
+        self,
+        cache: ContentCache,
+        probes: ProbeState,
+    ) -> tokio::task::JoinHandle<()> {
         tokio::spawn(async move {
-            self.run_refresh_loop(cache).await;
+            self.run_refresh_loop(cache, probes).await;
         })
     }
 
-    async fn run_refresh_loop(self, cache: ContentCache) {
+    async fn run_refresh_loop(self, cache: ContentCache, probes: ProbeState) {
         let mut success_total: u64 = 0;
         let mut failure_total: u64 = 0;
 
@@ -47,6 +55,7 @@ impl ContentRefreshWorker {
             let refresh_result = self.fetch_posts_with_retry().await;
             match apply_refresh_result(&cache, refresh_result) {
                 Ok(()) => {
+                    probes.mark_ready();
                     success_total = success_total.saturating_add(1);
                     info!(
                         success_total,

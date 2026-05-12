@@ -16,6 +16,8 @@ env:
   contentBranch: main
   contentPath: projects
   contentRawBaseUrl: https://raw.githubusercontent.com
+
+  # App refresh config (maps to REFRESH_* env vars consumed by app/src/config.rs).
   refreshIntervalSeconds: 300
   refreshTimeoutSeconds: 10
   refreshRetryLimit: 3
@@ -23,14 +25,20 @@ env:
 probes:
   readiness:
     enabled: true
-    path: /health
+    path: /readyz
     initialDelaySeconds: 5
     periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 6
+    successThreshold: 1
   liveness:
     enabled: true
-    path: /health
-    initialDelaySeconds: 10
+    path: /livez
+    initialDelaySeconds: 30
     periodSeconds: 20
+    timeoutSeconds: 2
+    failureThreshold: 3
+    successThreshold: 1
 
 resources: {}
 
