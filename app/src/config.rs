@@ -84,6 +84,9 @@ impl AppConfig {
             if let Some(github_token) = content.github_token {
                 self.content.github_token = normalize_secret(github_token);
             }
+            if let Some(section_header_level) = content.section_header_level {
+                self.content.section_header_level = section_header_level;
+            }
         }
 
         if let Some(refresh) = file.refresh {
@@ -140,6 +143,12 @@ impl AppConfig {
             "NARBUTO_CONTENT_GITHUB_TOKEN",
         ])? {
             self.content.github_token = normalize_secret(github_token);
+        }
+        if let Some(section_header_level) = env_parse::<SectionHeaderLevel>(&[
+            "CONTENT_SECTION_HEADER_LEVEL",
+            "NARBUTO_CONTENT_SECTION_HEADER_LEVEL",
+        ])? {
+            self.content.section_header_level = section_header_level;
         }
 
         if let Some(interval_seconds) = env_parse::<u64>(&[
@@ -214,6 +223,7 @@ pub struct ContentSourceConfig {
     pub path: String,
     pub raw_base_url: String,
     pub github_token: Option<String>,
+    pub section_header_level: SectionHeaderLevel,
 }
 
 impl Default for ContentSourceConfig {
@@ -224,6 +234,27 @@ impl Default for ContentSourceConfig {
             path: "projects".to_string(),
             raw_base_url: "https://raw.githubusercontent.com".to_string(),
             github_token: None,
+            section_header_level: SectionHeaderLevel::H2,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SectionHeaderLevel {
+    #[default]
+    H1,
+    H2,
+}
+
+impl FromStr for SectionHeaderLevel {
+    type Err = String;
+
+    fn from_str(value: &str) -> std::result::Result<Self, Self::Err> {
+        match value.to_ascii_lowercase().as_str() {
+            "h1" => Ok(Self::H1),
+            "h2" => Ok(Self::H2),
+            _ => Err(format!("invalid header level '{value}'")),
         }
     }
 }
@@ -360,6 +391,7 @@ struct FileContentConfig {
     path: Option<String>,
     raw_base_url: Option<String>,
     github_token: Option<String>,
+    section_header_level: Option<SectionHeaderLevel>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

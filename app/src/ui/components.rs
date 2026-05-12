@@ -3,10 +3,12 @@ use dioxus::prelude::*;
 use super::theme::{configured_theme_names, default_theme_name, theme_names_json};
 
 const APP_STYLES: &str = include_str!("styles.generated.css");
+const JOURNAL_CONTENT_STYLES: &str = include_str!("journal-content.css");
 
 pub fn render_document(title: &str, content: &str) -> String {
     let safe_title = escape_html(title);
     let app_styles = APP_STYLES;
+    let journal_content_styles = JOURNAL_CONTENT_STYLES;
     let available_themes = configured_theme_names();
     let theme_names = theme_names_json(&available_themes);
     let default_theme = default_theme_name(&available_themes);
@@ -24,7 +26,7 @@ pub fn render_document(title: &str, content: &str) -> String {
     });
 
     format!(
-        "<!doctype html><html lang=\"en\" data-theme=\"light\"><head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /><title>{safe_title}</title><style>{app_styles}</style></head>{body}</html>"
+        "<!doctype html><html lang=\"en\" data-theme=\"light\"><head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /><title>{safe_title}</title><style>{app_styles}</style><style>{journal_content_styles}</style></head>{body}</html>"
     )
 }
 
