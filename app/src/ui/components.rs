@@ -4,11 +4,19 @@ use super::theme::{configured_theme_names, default_theme_name, theme_names_json}
 
 const APP_STYLES: &str = include_str!("styles.generated.css");
 const JOURNAL_CONTENT_STYLES: &str = include_str!("journal-content.css");
+const HEADER_LAYOUT_STYLES: &str = include_str!("header-layout.css");
 
-pub fn render_document(title: &str, content: &str) -> String {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HeaderSection {
+    Home,
+    Journal,
+}
+
+pub fn render_document(title: &str, content: &str, active_section: HeaderSection) -> String {
     let safe_title = escape_html(title);
     let app_styles = APP_STYLES;
     let journal_content_styles = JOURNAL_CONTENT_STYLES;
+    let header_layout_styles = HEADER_LAYOUT_STYLES;
     let available_themes = configured_theme_names();
     let theme_names = theme_names_json(&available_themes);
     let default_theme = default_theme_name(&available_themes);
@@ -16,7 +24,7 @@ pub fn render_document(title: &str, content: &str) -> String {
 
     let body = dioxus_ssr::render_element(rsx! {
         body { class: "min-h-screen bg-base-200",
-            Header {}
+            Header { active_section }
             main {
                 class: "mx-auto w-full max-w-5xl px-4 py-6",
                 dangerous_inner_html: "{content}"
@@ -26,20 +34,35 @@ pub fn render_document(title: &str, content: &str) -> String {
     });
 
     format!(
-        "<!doctype html><html lang=\"en\" data-theme=\"light\"><head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /><title>{safe_title}</title><style>{app_styles}</style><style>{journal_content_styles}</style></head>{body}</html>"
+        "<!doctype html><html lang=\"en\" data-theme=\"light\"><head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" /><title>{safe_title}</title><style>{app_styles}</style><style>{journal_content_styles}</style><style>{header_layout_styles}</style></head>{body}</html>"
     )
 }
 
 #[component]
-fn Header() -> Element {
+fn Header(active_section: HeaderSection) -> Element {
+    let home_active = active_section == HeaderSection::Home;
+    let journal_active = active_section == HeaderSection::Journal;
+
     rsx! {
         header { class: "sticky top-0 z-10 border-b border-base-300 bg-base-100/90 backdrop-blur",
-            div { class: "navbar mx-auto max-w-5xl px-4",
-                div { class: "flex-1",
-                    a { class: "btn btn-ghost px-0 text-xl normal-case", href: "/", "Narbuto" }
+            div { class: "narbuto-header-shell",
+                div { class: "narbuto-header-left",
+                    a {
+                        class: header_link_class(home_active),
+                        href: "/",
+                        "aria-current": if home_active { "page" } else { "false" },
+                        "Narbuto"
+                    }
                 }
-                nav { class: "flex-none items-center gap-2",
-                    a { class: "btn btn-ghost btn-sm", href: "/journal", "Journal" }
+                div { class: "narbuto-header-center",
+                    a {
+                        class: header_link_class(journal_active),
+                        href: "/journal",
+                        "aria-current": if journal_active { "page" } else { "false" },
+                        "Journal"
+                    }
+                }
+                div { class: "narbuto-header-right",
                     ThemeSelector {}
                 }
             }
@@ -50,10 +73,13 @@ fn Header() -> Element {
 #[component]
 fn ThemeSelector() -> Element {
     rsx! {
-        select {
-            class: "select select-bordered select-sm w-44",
-            id: "theme-select",
-            "aria-label": "Theme selector",
+        div { class: "narbuto-theme-selector",
+            label { class: "narbuto-theme-label", "for": "theme-select", "aria-hidden": "true", "🎨" }
+            select {
+                class: "select select-bordered select-sm w-44",
+                id: "theme-select",
+                "aria-label": "Theme selector",
+            }
         }
     }
 }
@@ -84,6 +110,14 @@ pub fn FilterLinks(tags: Vec<String>, selected_tag: Option<String>) -> Element {
                 }
             }
         }
+    }
+}
+
+fn header_link_class(active: bool) -> &'static str {
+    if active {
+        "narbuto-header-link is-active"
+    } else {
+        "narbuto-header-link"
     }
 }
 

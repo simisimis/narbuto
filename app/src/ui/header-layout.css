@@ -1,0 +1,64 @@
+.narbuto-header-shell {
+  max-width: 64rem;
+  margin: 0 auto;
+  min-height: 4rem;
+  padding-inline: 1rem;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.narbuto-header-left {
+  justify-self: start;
+}
+
+.narbuto-header-center {
+  justify-self: center;
+}
+
+.narbuto-header-right {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+}
+
+.narbuto-header-link {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  text-decoration: none;
+  opacity: 0.78;
+  transition: opacity 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+.narbuto-header-link:hover,
+.narbuto-header-link:focus-visible {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.narbuto-header-link.is-active {
+  opacity: 1;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.narbuto-theme-selector {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.narbuto-theme-label {
+  cursor: pointer;
+  line-height: 1;
+  font-size: 1.25rem;
+}
+
+.narbuto-theme-selector select {
+  width: min(10rem, 34vw);
+}

@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 
 use crate::domain::Post;
 
-use super::components::{FilterLinks, StatusBadge, render_document};
+use super::components::{FilterLinks, HeaderSection, StatusBadge, render_document};
 
 pub fn render_landing_page() -> String {
     let content = dioxus_ssr::render_element(rsx! {
@@ -15,7 +15,7 @@ pub fn render_landing_page() -> String {
         }
     });
 
-    render_document("Narbuto", &content)
+    render_document("Narbuto", &content, HeaderSection::Home)
 }
 
 pub fn render_journal_list_page(all_posts: &[Post], posts: &[Post], selected_tag: Option<&str>) -> String {
@@ -30,7 +30,7 @@ pub fn render_journal_list_page(all_posts: &[Post], posts: &[Post], selected_tag
             }
         });
 
-        return render_document("Journal", &content);
+        return render_document("Journal", &content, HeaderSection::Journal);
     }
 
     let tags = collect_filter_tags(all_posts);
@@ -95,7 +95,7 @@ pub fn render_journal_list_page(all_posts: &[Post], posts: &[Post], selected_tag
         }
     });
 
-    render_document("Journal", &content)
+    render_document("Journal", &content, HeaderSection::Journal)
 }
 
 pub fn render_journal_post_page(post: Option<&Post>, slug: &str) -> String {
@@ -120,7 +120,11 @@ pub fn render_journal_post_page(post: Option<&Post>, slug: &str) -> String {
                 }
             });
 
-            render_document(&format!("Journal · {}", post.metadata.title), &content)
+            render_document(
+                &format!("Journal · {}", post.metadata.title),
+                &content,
+                HeaderSection::Journal,
+            )
         }
         None => {
             let content = dioxus_ssr::render_element(rsx! {
@@ -137,7 +141,7 @@ pub fn render_journal_post_page(post: Option<&Post>, slug: &str) -> String {
                 }
             });
 
-            render_document("Journal · Not found", &content)
+            render_document("Journal · Not found", &content, HeaderSection::Journal)
         }
     }
 }
