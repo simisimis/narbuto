@@ -7,6 +7,8 @@ use axum::{
     response::{Html, IntoResponse},
     routing::get,
 };
+
+const PROFILE_IMAGE: &[u8] = include_bytes!("../../static/images/profile.jpg");
 use axum_prometheus::PrometheusMetricLayer;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -63,6 +65,7 @@ pub fn build_router(cache: ContentCache, probes: ProbeState) -> Router {
 
     Router::new()
         .route("/", get(landing_handler))
+        .route("/static/images/profile.jpg", get(profile_image_handler))
         .route("/journal", get(journal_handler))
         .route("/journal/{slug}", get(journal_post_handler))
         .route("/livez", get(livez_handler))
@@ -92,6 +95,16 @@ pub async fn serve(server: &ServerConfig, cache: ContentCache, probes: ProbeStat
 
 async fn landing_handler() -> Html<String> {
     Html(ui::render_landing_page())
+}
+
+async fn profile_image_handler() -> impl IntoResponse {
+    (
+        [
+            (header::CONTENT_TYPE, "image/jpeg"),
+            (header::CACHE_CONTROL, "public, max-age=3600"),
+        ],
+        PROFILE_IMAGE,
+    )
 }
 
 #[derive(Debug, Default, Deserialize)]

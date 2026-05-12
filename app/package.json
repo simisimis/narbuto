@@ -1,7 +1,7 @@
 {
   "name": "narbuto-ui-styles",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "scripts": {
     "build:css": "tailwindcss -i ./src/ui/styles.css -o ./src/ui/styles.generated.css --minify",
     "watch:css": "tailwindcss -i ./src/ui/styles.css -o ./src/ui/styles.generated.css --watch"

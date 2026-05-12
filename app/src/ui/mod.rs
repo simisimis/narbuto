@@ -28,13 +28,32 @@ mod tests {
         assert!(html.contains("localStorage.getItem"));
         assert!(html.contains("localStorage.setItem"));
         assert!(html.contains("theme-select"));
+        assert!(html.contains("requestAnimationFrame"));
+        assert!(html.contains("prefers-reduced-motion"));
+        assert!(html.contains("visibilitychange"));
+        assert!(html.contains("drawFloor"));
+        assert!(html.contains("pendingDispatches"));
+        assert!(html.contains("piece.settled = true"));
+        assert!(html.contains("piece.y += 1"));
     }
 
     #[test]
-    fn landing_page_marks_narbuto_as_active_and_shows_palette_selector() {
+    fn landing_page_marks_home_as_active_and_shows_anchor_links() {
         let html = render_landing_page();
+        assert!(html.contains("Simonas Narbutas"));
         assert!(html.contains("href=\"/\" aria-current=\"page\""));
+        assert!(html.contains("href=\"/#about\" aria-current=\"false\""));
+        assert!(html.contains("href=\"/#contact\" aria-current=\"false\""));
         assert!(html.contains("href=\"/journal\" aria-current=\"false\""));
+        assert!(html.contains("id=\"about\""));
+        assert!(html.contains("id=\"contact\""));
+        assert!(!html.contains(">Portfolio<"));
+        assert!(html.contains("id=\"landing-background-stage\""));
+        assert!(html.contains("snap-y snap-mandatory"));
+        assert!(html.contains("id=\"landing-headline-shell\""));
+        assert!(html.contains("id=\"landing-canvas-mount\""));
+        assert!(html.contains("src=\"/static/images/profile.jpg\""));
+        assert!(html.contains("Profile photo of Simonas Narbutas"));
         assert!(html.contains("for=\"theme-select\" aria-hidden=\"true\">🎨</label>"));
         assert!(html.contains("aria-label=\"Theme selector\""));
     }
@@ -44,5 +63,7 @@ mod tests {
         let html = render_journal_list_page(&[], &[], None);
         assert!(html.contains("href=\"/journal\" aria-current=\"page\""));
         assert!(html.contains("href=\"/\" aria-current=\"false\""));
+        assert!(html.contains("href=\"/#about\" aria-current=\"false\""));
+        assert!(html.contains("href=\"/#contact\" aria-current=\"false\""));
     }
 }
