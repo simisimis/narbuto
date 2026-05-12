@@ -116,7 +116,7 @@ pub fn render_journal_post_page(post: Option<&Post>, slug: &str) -> String {
                     }
                 }
                 article { class: "card mt-4 border border-base-300 bg-base-100 shadow-sm",
-                    div { class: "card-body", dangerous_inner_html: "{post.body_html}" }
+                    div { class: "card-body journal-content", dangerous_inner_html: "{post.body_html}" }
                 }
             });
 

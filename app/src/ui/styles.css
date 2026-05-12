@@ -2,3 +2,17 @@
 @plugin "daisyui" {
   themes: all;
 }
+
+@layer components {
+  .journal-content h1 {
+    @apply text-4xl font-bold tracking-tight;
+  }
+
+  .journal-content h2 {
+    @apply text-3xl font-semibold tracking-tight;
+  }
+
+  .journal-content hr {
+    @apply my-6;
+  }
+}
