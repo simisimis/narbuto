@@ -51,18 +51,28 @@ fn Header(active_section: HeaderSection) -> Element {
                         class: header_link_class(home_active),
                         href: "/",
                         "aria-current": if home_active { "page" } else { "false" },
-                        "Narbuto"
+                        "Simonas Narbutas"
                     }
                 }
-                div { class: "narbuto-header-center",
+                nav { class: "narbuto-header-right", "aria-label": "Primary",
+                    a {
+                        class: "narbuto-header-link",
+                        href: "/#about",
+                        "aria-current": "false",
+                        "About"
+                    }
+                    a {
+                        class: "narbuto-header-link",
+                        href: "/#contact",
+                        "aria-current": "false",
+                        "Contact"
+                    }
                     a {
                         class: header_link_class(journal_active),
                         href: "/journal",
                         "aria-current": if journal_active { "page" } else { "false" },
                         "Journal"
                     }
-                }
-                div { class: "narbuto-header-right",
                     ThemeSelector {}
                 }
             }

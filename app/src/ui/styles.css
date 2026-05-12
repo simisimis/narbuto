@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../**/*.rs";
 @plugin "daisyui" {
   themes: all;
 }
