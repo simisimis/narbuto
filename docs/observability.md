@@ -22,6 +22,21 @@ Notes:
 - Empty OTLP endpoint values are treated as not set.
 - Current implementation uses OTLP/HTTP exporter wiring for both logs and traces.
 
+## Probe diagnostics
+
+Use these checks during rollout/debugging:
+
+```bash
+curl -i http://<host>:<port>/livez
+curl -i http://<host>:<port>/readyz
+curl -i http://<host>:<port>/health
+```
+
+Interpretation:
+- `livez=200` + `readyz=503`: process healthy, startup sync not completed yet.
+- `livez=200` + `readyz=200`: pod ready to receive traffic.
+- repeated refresh warnings in logs + `readyz=200`: serving stale cache safely; investigate upstream content source.
+
 ## Examples
 
 Local run (collector on localhost):

@@ -1,3 +1,5 @@
+pub mod probes;
+
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
@@ -17,6 +19,8 @@ use crate::{
     domain,
     ui::{self, UiState},
 };
+
+pub use probes::{ProbeState, ReadinessState};
 
 #[derive(Debug, Error)]
 pub enum WebError {
@@ -48,20 +52,28 @@ impl WebApp {
     }
 }
 
-pub fn build_router(cache: ContentCache) -> Router {
+#[derive(Debug, Clone)]
+struct AppState {
+    cache: ContentCache,
+    probes: ProbeState,
+}
+
+pub fn build_router(cache: ContentCache, probes: ProbeState) -> Router {
     let (prometheus_layer, metric_handle) = PrometheusMetricLayer::pair();
 
     Router::new()
         .route("/", get(landing_handler))
         .route("/journal", get(journal_handler))
         .route("/journal/{slug}", get(journal_post_handler))
+        .route("/livez", get(livez_handler))
+        .route("/readyz", get(readyz_handler))
         .route("/health", get(health_handler))
         .route("/metrics", get(|| async move { metric_handle.render() }))
-        .with_state(cache)
+        .with_state(AppState { cache, probes })
         .layer(prometheus_layer)
 }
 
-pub async fn serve(server: &ServerConfig, cache: ContentCache) -> Result<()> {
+pub async fn serve(server: &ServerConfig, cache: ContentCache, probes: ProbeState) -> Result<()> {
     let bind_address = format!("{}:{}", server.host, server.port);
     let listener = TcpListener::bind(&bind_address)
         .await
@@ -72,7 +84,7 @@ pub async fn serve(server: &ServerConfig, cache: ContentCache) -> Result<()> {
 
     info!(address = %bind_address, "starting HTTP server");
 
-    axum::serve(listener, build_router(cache))
+    axum::serve(listener, build_router(cache, probes))
         .with_graceful_shutdown(shutdown_signal())
         .await
         .map_err(|source| WebError::Serve { source })
@@ -88,10 +100,10 @@ struct JournalQuery {
 }
 
 async fn journal_handler(
-    State(cache): State<ContentCache>,
+    State(state): State<AppState>,
     Query(query): Query<JournalQuery>,
 ) -> Html<String> {
-    let posts = cache.snapshot();
+    let posts = state.cache.snapshot();
     let selected_tag = query
         .tag
         .map(|tag| tag.trim().to_ascii_lowercase())
@@ -113,10 +125,10 @@ async fn journal_handler(
 }
 
 async fn journal_post_handler(
-    State(cache): State<ContentCache>,
+    State(state): State<AppState>,
     Path(slug): Path<String>,
 ) -> impl IntoResponse {
-    let post = cache.find_post_by_slug(&slug);
+    let post = state.cache.find_post_by_slug(&slug);
 
     match post {
         Some(post) => (
@@ -133,11 +145,36 @@ async fn journal_post_handler(
 }
 
 #[derive(Debug, Serialize)]
-struct HealthResponse {
+struct ProbeResponse {
     status: &'static str,
 }
 
+async fn livez_handler(headers: axum::http::HeaderMap) -> impl IntoResponse {
+    probe_response(StatusCode::OK, "ok", headers)
+}
+
+async fn readyz_handler(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+) -> impl IntoResponse {
+    if state.probes.is_ready() {
+        probe_response(StatusCode::OK, "ok", headers)
+    } else {
+        probe_response(StatusCode::SERVICE_UNAVAILABLE, "not_ready", headers)
+    }
+}
+
+// Backward-compatibility decision for feature 003/task 001:
+// `/health` remains liveness-compatible and returns the same response as `/livez`.
 async fn health_handler(headers: axum::http::HeaderMap) -> impl IntoResponse {
+    probe_response(StatusCode::OK, "ok", headers)
+}
+
+fn probe_response(
+    status_code: StatusCode,
+    status: &'static str,
+    headers: axum::http::HeaderMap,
+) -> axum::response::Response {
     let wants_json = headers
         .get(header::ACCEPT)
         .and_then(|value| value.to_str().ok())
@@ -145,9 +182,9 @@ async fn health_handler(headers: axum::http::HeaderMap) -> impl IntoResponse {
         .unwrap_or(false);
 
     if wants_json {
-        (StatusCode::OK, Json(HealthResponse { status: "ok" })).into_response()
+        (status_code, Json(ProbeResponse { status })).into_response()
     } else {
-        (StatusCode::OK, "ok").into_response()
+        (status_code, status).into_response()
     }
 }
 

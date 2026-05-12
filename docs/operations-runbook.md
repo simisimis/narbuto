@@ -1,14 +1,30 @@
 # Operations Runbook
 
-## Health checks
+## Probe checks
 ```bash
+curl -i http://<host>:<port>/livez
+curl -i http://<host>:<port>/readyz
 curl -i http://<host>:<port>/health
 curl -s http://<host>:<port>/metrics | head
 ```
 
 Expected:
-- `/health` returns `200` with `ok` (or JSON when `Accept: application/json`)
+- `/livez` returns `200` with `ok` (`{"status":"ok"}` for JSON accept header)
+- `/readyz` returns `503` until first successful content sync, then `200`
+- `/health` remains backward-compatible and liveness-oriented (`200` while process is alive)
 - `/metrics` returns Prometheus text output
+
+## Helm tuning defaults and guidance
+
+Current safe defaults (`infra/helm/narbuto/values.yaml`):
+- Readiness: `/readyz`, `initialDelaySeconds: 5`, `periodSeconds: 10`, `timeoutSeconds: 2`, `failureThreshold: 6`
+- Liveness: `/livez`, `initialDelaySeconds: 30`, `periodSeconds: 20`, `timeoutSeconds: 2`, `failureThreshold: 3`
+- Refresh: `refreshIntervalSeconds: 300`, `refreshTimeoutSeconds: 10`, `refreshRetryLimit: 3`
+
+Recommendations:
+- If cold starts are slow, raise readiness `initialDelaySeconds` and/or `failureThreshold`.
+- If pods restart too aggressively, increase liveness `initialDelaySeconds` first.
+- Keep readiness stricter than liveness to avoid serving before first sync.
 
 ## Common failure modes
 
@@ -52,6 +68,9 @@ Checks:
 - Verify page HTML contains `narbuto.theme` script
 - Open browser dev tools and check localStorage/script errors
 
-## Safe rollback behavior
+## Final readiness and rollback guidance
 - On refresh failures, app serves last good in-memory cache (stale-while-revalidate).
-- Restart only if process is unhealthy; restart alone does not fix bad source content.
+- `/readyz` does not flap to failed after initial readiness because stale cache remains serviceable.
+- Restart only if liveness fails; restart alone does not fix bad source content.
+- Fast rollback: revert Helm values for probe timings/paths and refresh knobs to last known good release.
+- During rollback validation, confirm `/livez`, `/readyz`, `/health`, and refresh log behavior before resuming rollout.
