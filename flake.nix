@@ -42,7 +42,7 @@
 
         narbuto = rustPlatform.buildRustPackage {
           pname = "narbuto";
-          version = "0.3.0";
+          version = "0.4.0";
           src = cleanAppSource;
           cargoLock.lockFile = ./app/Cargo.lock;
           nativeBuildInputs = with pkgs; [ pkg-config ];
@@ -58,7 +58,7 @@
 
         image = pkgs.dockerTools.buildLayeredImage {
           name = "narbuto";
-          tag = "latest";
+          tag = narbuto.version;
           contents = [ pkgs.cacert narbuto ];
           config = {
             Cmd = [ "${narbuto}/bin/narbuto" ];

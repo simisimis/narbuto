@@ -107,8 +107,11 @@ impl GitHubContentClient {
             let mut merged_markdown = String::new();
             for file in files.iter() {
                 let markdown = self.fetch_markdown(file).await?;
-                let section_markdown =
-                    render_section_markdown(&file.name, &markdown, self.config.section_header_level);
+                let section_markdown = render_section_markdown(
+                    &file.name,
+                    &markdown,
+                    self.config.section_header_level,
+                );
                 append_section_markdown(&mut merged_markdown, &section_markdown);
             }
 
@@ -252,7 +255,12 @@ fn shift_markdown_headings(markdown: &str, shift: usize) -> String {
             if (1..=6).contains(&level) && next_is_space {
                 let new_level = (level + shift).min(6);
                 let content = &trimmed[level + 1..];
-                shifted.push(format!("{}{} {}", " ".repeat(indent_len), "#".repeat(new_level), content));
+                shifted.push(format!(
+                    "{}{} {}",
+                    " ".repeat(indent_len),
+                    "#".repeat(new_level),
+                    content
+                ));
                 continue;
             }
         }
@@ -382,7 +390,10 @@ mod tests {
 
         let rendered = render_section_markdown("1-vision.md", markdown, SectionHeaderLevel::H1);
 
-        assert!(rendered.starts_with("---\ntitle: \"Post\"\n---\n\n<hr>\n\n<h1>vision</h1>\n\n<hr>\n\n"));
+        assert!(
+            rendered
+                .starts_with("---\ntitle: \"Post\"\n---\n\n<hr>\n\n<h1>vision</h1>\n\n<hr>\n\n")
+        );
         assert!(rendered.ends_with("## Body"));
     }
 
