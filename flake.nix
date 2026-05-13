@@ -42,7 +42,7 @@
 
         narbuto = rustPlatform.buildRustPackage {
           pname = "narbuto";
-          version = "0.1.0";
+          version = "0.3.0";
           src = cleanAppSource;
           cargoLock.lockFile = ./app/Cargo.lock;
           nativeBuildInputs = with pkgs; [ pkg-config ];
