@@ -28,9 +28,14 @@
           "llvm-tools-preview"
         ];
 
+        rustBuildToolchain = fenix.packages.${system}.stable.withComponents [
+          "cargo"
+          "rustc"
+        ];
+
         rustPlatform = pkgs.makeRustPlatform {
-          cargo = rustToolchain;
-          rustc = rustToolchain;
+          cargo = rustBuildToolchain;
+          rustc = rustBuildToolchain;
         };
 
         cleanAppSource = pkgs.lib.cleanSourceWith {
