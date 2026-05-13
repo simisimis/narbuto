@@ -47,6 +47,9 @@ mod tests {
         assert!(html.contains("href=\"/journal\" aria-current=\"false\""));
         assert!(html.contains("id=\"about\""));
         assert!(html.contains("id=\"contact\""));
+        assert!(html.contains("I build infrastructure, observability, and CI/CD systems across cloud and bare-metal environments."));
+        assert!(html.contains("class=\"btn btn-primary\" href=\"/#contact\">Contact</a>"));
+        assert!(html.contains("scroll-behavior:smooth"));
         assert!(!html.contains(">Portfolio<"));
         assert!(html.contains("id=\"landing-background-stage\""));
         assert!(html.contains("snap-y snap-mandatory"));

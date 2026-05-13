@@ -51,7 +51,8 @@ pub fn render_landing_page() -> String {
             div { class: "snap-y snap-mandatory",
                 section {
                     id: "landing-hero",
-                    class: "relative flex min-h-[calc(100vh-4rem)] snap-start items-start justify-center px-4 pb-10 text-center sm:px-6",
+                    class: "relative flex snap-start items-start justify-center px-4 pb-10 text-center sm:px-6",
+                    style: "min-height: clamp(24rem, calc((100vh - 4rem) * 0.7), calc(100vh - 4rem));",
                     div {
                         id: "landing-headline-shell",
                         class: "mx-auto max-w-6xl pt-[22vh] sm:pt-[20vh]",
@@ -71,7 +72,12 @@ pub fn render_landing_page() -> String {
                             div { class: "max-w-2xl space-y-4",
                                 h2 { class: "text-3xl font-semibold tracking-tight md:text-5xl", "About" }
                                 p { class: "text-lg text-base-content/75",
-                                    "A photo lives here next to a short placeholder introduction instead of a long biography."
+                                    "I build infrastructure, observability, and CI/CD systems across cloud and bare-metal environments."
+                                }
+                                a {
+                                    class: "btn btn-primary",
+                                    href: "/#contact",
+                                    "Contact"
                                 }
                             }
                             div { class: "rounded-3xl border border-base-300 bg-base-200/70 p-4 shadow-sm",
@@ -94,7 +100,7 @@ pub fn render_landing_page() -> String {
                             div { class: "max-w-2xl space-y-5",
                                 h2 { class: "text-3xl font-semibold tracking-tight md:text-5xl", "Contact" }
                                 p { class: "text-lg text-base-content/75",
-                                    "Public profiles only for now."
+                                    "You can find me on:"
                                 }
                                 nav { class: "flex flex-wrap gap-3", "aria-label": "Contact links",
                                     for link in SOCIAL_LINKS.iter() {
