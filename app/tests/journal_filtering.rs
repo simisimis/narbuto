@@ -51,7 +51,8 @@ async fn routes_cover_filtering_fallback_and_health_behavior() {
 
     let (status, html) = response_html(app.clone(), "/").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(html.contains("under construction"));
+    assert!(html.contains("data-word-primary=\"under\""));
+    assert!(html.contains("data-word-secondary=\"about\""));
     assert!(html.contains("Simonas Narbutas"));
     assert!(html.contains("href=\"/#about\""));
     assert!(html.contains("href=\"/#contact\""));

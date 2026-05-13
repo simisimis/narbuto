@@ -55,11 +55,23 @@ pub fn render_landing_page() -> String {
                     style: "min-height: clamp(24rem, calc((100vh - 4rem) * 0.7), calc(100vh - 4rem));",
                     div {
                         id: "landing-headline-shell",
-                        class: "mx-auto max-w-6xl pt-[22vh] sm:pt-[20vh]",
+                        class: "mx-auto w-full max-w-6xl pt-[22vh] sm:pt-[20vh]",
                         h1 {
                             class: "text-2xl font-black uppercase tracking-[0.22em] text-base-content md:text-3xl lg:text-4xl",
                             style: "font-family: Impact, Haettenschweiler, 'Arial Black', sans-serif;",
-                            "Life's under construction"
+                            span { "Life's " }
+                            span {
+                                class: "inline-flex min-w-[6ch] items-center justify-center rounded-full border border-base-300 bg-base-200 px-3 py-1 align-middle tracking-normal",
+                                style: "position: relative; overflow: hidden; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-weight: 800;",
+                                span {
+                                    class: "inline-block",
+                                    "data-word-primary": "under",
+                                    "data-word-secondary": "about",
+                                    "data-word-animated": "true",
+                                    "under"
+                                }
+                            }
+                            span { " construction" }
                         }
                     }
                 }
@@ -137,6 +149,7 @@ fn landing_animation_script() -> &'static str {
   if (!context) return;
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const animatedWord = document.querySelector('[data-word-animated="true"]');
   const shapes = [
     [[0, 0], [1, 0], [0, 1], [1, 1]],
     [[0, 0], [0, 1], [0, 2], [1, 2]],
@@ -174,6 +187,126 @@ fn landing_animation_script() -> &'static str {
 
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
+  }
+
+  function timerStore(node) {
+    if (!node._wordTimers) node._wordTimers = [];
+    return node._wordTimers;
+  }
+
+  function setTrackedTimeout(node, callback, delayMs) {
+    const id = window.setTimeout(callback, delayMs);
+    timerStore(node).push({ kind: 'timeout', id });
+    return id;
+  }
+
+  function clearWordNodeTimers(node) {
+    if (!node) return;
+    const timers = timerStore(node);
+    for (const timer of timers) {
+      window.clearTimeout(timer.id);
+    }
+    node._wordTimers = [];
+  }
+
+  function resetWordNode(node) {
+    if (!node) return;
+    clearWordNodeTimers(node);
+    const primary = node.getAttribute('data-word-primary') || '';
+    node.textContent = primary;
+    node.style.transition = '';
+    node.style.transform = '';
+    node.style.opacity = '';
+    node.style.display = '';
+    node.style.minWidth = '';
+    node.style.justifyContent = '';
+  }
+
+  function runSequenceSwap(node, primary, secondary) {
+    const words = [primary, secondary];
+    const stepDelayMs = 95;
+    const expandMs = 170;
+    const settleMs = 170;
+    const holdMs = 700;
+    const maxLen = Math.max(primary.length, secondary.length);
+
+    node.textContent = '';
+    node.style.display = 'inline-flex';
+    node.style.minWidth = `${maxLen}ch`;
+    node.style.justifyContent = 'center';
+
+    const slots = [];
+    for (let i = 0; i < maxLen; i += 1) {
+      const slot = document.createElement('span');
+      slot.textContent = ' ';
+      slot.style.display = 'inline-block';
+      slot.style.willChange = 'transform, opacity';
+      node.appendChild(slot);
+      slots.push(slot);
+    }
+
+    const setWord = (word) => {
+      for (let i = 0; i < maxLen; i += 1) {
+        const nextChar = word[i] || ' ';
+        const slot = slots[i];
+        slot.textContent = nextChar;
+        slot.style.transform = 'scale(1)';
+        slot.style.opacity = nextChar === ' ' ? '0' : '1';
+      }
+    };
+
+    let activeWordIndex = 0;
+    setWord(words[activeWordIndex]);
+
+    const animateTo = (nextWordIndex) => {
+      const nextWord = words[nextWordIndex];
+
+      for (let i = 0; i < maxLen; i += 1) {
+        setTrackedTimeout(node, () => {
+          const slot = slots[i];
+          const nextChar = nextWord[i] || ' ';
+          slot.style.transition = `transform ${expandMs}ms ease, opacity ${expandMs}ms ease`;
+          slot.style.transform = 'scale(1.35)';
+          slot.style.opacity = '0';
+
+          setTrackedTimeout(node, () => {
+            slot.textContent = nextChar;
+            slot.style.transition = 'none';
+            slot.style.transform = 'scale(1.35)';
+            slot.style.opacity = nextChar === ' ' ? '0' : '0.2';
+
+            window.requestAnimationFrame(() => {
+              slot.style.transition = `transform ${settleMs}ms ease, opacity ${settleMs}ms ease`;
+              slot.style.transform = 'scale(1)';
+              slot.style.opacity = nextChar === ' ' ? '0' : '1';
+            });
+          }, expandMs);
+        }, i * stepDelayMs);
+      }
+
+      const cycleMs = (maxLen - 1) * stepDelayMs + expandMs + settleMs + holdMs;
+      setTrackedTimeout(node, () => {
+        activeWordIndex = nextWordIndex;
+        animateTo((activeWordIndex + 1) % words.length);
+      }, cycleMs);
+    };
+
+    setTrackedTimeout(node, () => animateTo((activeWordIndex + 1) % words.length), holdMs);
+  }
+
+  function stopWordAnimations() {
+    resetWordNode(animatedWord);
+  }
+
+  function startWordAnimations() {
+    stopWordAnimations();
+    if (reduceMotion.matches || !animatedWord) return;
+
+    const primary = animatedWord.getAttribute('data-word-primary');
+    const secondary = animatedWord.getAttribute('data-word-secondary');
+    if (!primary || !secondary) return;
+
+    runSequenceSwap(animatedWord, primary, secondary);
   }
 
   function randomBetween(min, max) {
@@ -370,11 +503,13 @@ fn landing_animation_script() -> &'static str {
   function applyMotionPreference() {
     if (reduceMotion.matches) {
       stopAnimation();
+      stopWordAnimations();
       canvas.style.opacity = '0';
       state.ctx.clearRect(0, 0, state.width, state.height);
     } else {
       resizeScene();
       startAnimation();
+      startWordAnimations();
     }
   }
 
