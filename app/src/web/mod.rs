@@ -58,9 +58,10 @@ impl WebApp {
 struct AppState {
     cache: ContentCache,
     probes: ProbeState,
+    content_repository: String,
 }
 
-pub fn build_router(cache: ContentCache, probes: ProbeState) -> Router {
+pub fn build_router(cache: ContentCache, probes: ProbeState, content_repository: String) -> Router {
     let (prometheus_layer, metric_handle) = PrometheusMetricLayer::pair();
 
     Router::new()
@@ -72,11 +73,20 @@ pub fn build_router(cache: ContentCache, probes: ProbeState) -> Router {
         .route("/readyz", get(readyz_handler))
         .route("/health", get(health_handler))
         .route("/metrics", get(|| async move { metric_handle.render() }))
-        .with_state(AppState { cache, probes })
+        .with_state(AppState {
+            cache,
+            probes,
+            content_repository,
+        })
         .layer(prometheus_layer)
 }
 
-pub async fn serve(server: &ServerConfig, cache: ContentCache, probes: ProbeState) -> Result<()> {
+pub async fn serve(
+    server: &ServerConfig,
+    cache: ContentCache,
+    probes: ProbeState,
+    content_repository: String,
+) -> Result<()> {
     let bind_address = format!("{}:{}", server.host, server.port);
     let listener = TcpListener::bind(&bind_address)
         .await
@@ -87,7 +97,7 @@ pub async fn serve(server: &ServerConfig, cache: ContentCache, probes: ProbeStat
 
     info!(address = %bind_address, "starting HTTP server");
 
-    axum::serve(listener, build_router(cache, probes))
+    axum::serve(listener, build_router(cache, probes, content_repository))
         .with_graceful_shutdown(shutdown_signal())
         .await
         .map_err(|source| WebError::Serve { source })
@@ -133,6 +143,7 @@ async fn journal_handler(
     Html(ui::render_journal_list_page(
         &posts,
         &filtered_posts,
+        &state.content_repository,
         selected_tag.as_deref(),
     ))
 }

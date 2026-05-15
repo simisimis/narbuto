@@ -47,7 +47,11 @@ async fn response_html(app: axum::Router, uri: &str) -> (StatusCode, String) {
 async fn routes_cover_filtering_fallback_and_health_behavior() {
     let cache = ContentCache::new();
     let probes = ProbeState::new();
-    let app = build_router(cache.clone(), probes.clone());
+    let app = build_router(
+        cache.clone(),
+        probes.clone(),
+        "simisimis/project-blog".to_string(),
+    );
 
     let (status, html) = response_html(app.clone(), "/").await;
     assert_eq!(status, StatusCode::OK);
@@ -111,6 +115,11 @@ async fn routes_cover_filtering_fallback_and_health_behavior() {
     assert!(html.contains("/journal/iot-project"));
     assert!(!html.contains("/journal/nix-project"));
     assert!(html.contains("Filtering by tag"));
+    assert!(html.contains("My after school journeys"));
+    assert!(html.contains("href=\"https://github.com/simisimis/project-blog\""));
+    assert!(html.contains("© Simonas Narbutas 2026"));
+    assert!(!html.contains("Built with Dioxus, Tailwind CSS, and DaisyUI"));
+    assert!(!html.contains("Build logs pulled from GitHub"));
 
     let (status, html) = response_html(app.clone(), "/journal?tag=k8s").await;
     assert_eq!(status, StatusCode::OK);

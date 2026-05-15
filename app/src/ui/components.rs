@@ -6,6 +6,12 @@ const APP_STYLES: &str = include_str!("styles.generated.css");
 const JOURNAL_CONTENT_STYLES: &str = include_str!("journal-content.css");
 const HEADER_LAYOUT_STYLES: &str = include_str!("header-layout.css");
 
+const FOOTER_OWNER_TEXT: &str = "© Simonas Narbutas 2026";
+// Credit policy (feature 009): keep footer minimal by default.
+// Dioxus/Tailwind/DaisyUI do not require in-app UI attribution for this app context,
+// so we only render framework credits if policy is explicitly switched on.
+const FOOTER_SHOW_FRAMEWORK_CREDITS: bool = false;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HeaderSection {
     Home,
@@ -28,6 +34,14 @@ pub fn render_document(title: &str, content: &str, active_section: HeaderSection
             main {
                 class: "mx-auto w-full max-w-5xl px-4 py-6",
                 dangerous_inner_html: "{content}"
+            }
+            footer { class: "border-t border-base-300 bg-base-100/80",
+                div { class: "mx-auto w-full max-w-5xl px-4 py-4 text-center text-sm text-base-content/70",
+                    p { "{FOOTER_OWNER_TEXT}" }
+                    if FOOTER_SHOW_FRAMEWORK_CREDITS {
+                        p { class: "mt-1", "Built with Dioxus, Tailwind CSS, and DaisyUI" }
+                    }
+                }
             }
             script { dangerous_inner_html: "{theme_script}" }
         }

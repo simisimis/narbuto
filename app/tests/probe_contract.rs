@@ -34,7 +34,11 @@ async fn request(app: &axum::Router, uri: &str, accept_json: bool) -> (StatusCod
 #[tokio::test]
 async fn probe_contract_covers_liveness_readiness_and_health() {
     let probes = ProbeState::new();
-    let app = build_router(ContentCache::new(), probes.clone());
+    let app = build_router(
+        ContentCache::new(),
+        probes.clone(),
+        "simisimis/project-blog".to_string(),
+    );
 
     let (status, body) = request(&app, "/livez", false).await;
     assert_eq!(status, StatusCode::OK);

@@ -61,7 +61,13 @@ pub async fn run() -> Result<(), AppError> {
     }
 
     let refresh_task = refresh_worker.spawn_background_refresh(cache.clone(), probes.clone());
-    let result = web::serve(&application.config.server, cache, probes).await;
+    let result = web::serve(
+        &application.config.server,
+        cache,
+        probes,
+        application.config.content.repository.clone(),
+    )
+    .await;
     refresh_task.abort();
 
     result.map_err(AppError::from)
