@@ -545,6 +545,7 @@ fn landing_animation_script() -> &'static str {
 pub fn render_journal_list_page(
     all_posts: &[Post],
     posts: &[Post],
+    repository: &str,
     selected_tag: Option<&str>,
 ) -> String {
     if all_posts.is_empty() {
@@ -564,13 +565,25 @@ pub fn render_journal_list_page(
     let tags = collect_filter_tags(all_posts);
     let selected_tag_owned = selected_tag.map(str::to_string);
     let selected_tag_for_empty = selected_tag.unwrap_or("").to_string();
+    // Reuse the same configured repository value used by content syncing.
+    let source_repository_url = github_repository_url(repository);
 
     let content = dioxus_ssr::render_element(rsx! {
         section { class: "hero min-h-[26vh] place-items-start rounded-2xl border border-base-300 bg-base-100 p-8 shadow-sm",
             div { class: "max-w-2xl space-y-4",
                 p { class: "badge badge-outline", "Journal" }
-                h1 { class: "text-4xl font-bold tracking-tight", "Project notes" }
-                p { "Build logs pulled from GitHub project markdown." }
+                h1 { class: "text-4xl font-bold tracking-tight", "My after school journeys" }
+                p {
+                    "Journal posts are pulled from "
+                    a {
+                        class: "link link-hover",
+                        href: "{source_repository_url}",
+                        target: "_blank",
+                        rel: "noreferrer noopener",
+                        "this GitHub repository"
+                    }
+                    "."
+                }
                 if let Some(tag) = selected_tag_owned.as_deref() {
                     p { class: "text-sm",
                         "Filtering by tag: "
@@ -688,4 +701,8 @@ fn collect_filter_tags(posts: &[Post]) -> Vec<String> {
 
     tags.sort();
     tags
+}
+
+fn github_repository_url(repository: &str) -> String {
+    format!("https://github.com/{}", repository.trim_matches('/'))
 }

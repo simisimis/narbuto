@@ -59,11 +59,14 @@ mod tests {
         assert!(html.contains("Profile photo of Simonas Narbutas"));
         assert!(html.contains("for=\"theme-select\" aria-hidden=\"true\">🎨</label>"));
         assert!(html.contains("aria-label=\"Theme selector\""));
+        assert!(html.contains("© Simonas Narbutas 2026"));
+        assert!(html.contains("text-center text-sm text-base-content/70"));
+        assert!(!html.contains("Built with Dioxus, Tailwind CSS, and DaisyUI"));
     }
 
     #[test]
     fn journal_pages_mark_journal_as_active() {
-        let html = render_journal_list_page(&[], &[], None);
+        let html = render_journal_list_page(&[], &[], "simisimis/project-blog", None);
         assert!(html.contains("href=\"/journal\" aria-current=\"page\""));
         assert!(html.contains("href=\"/\" aria-current=\"false\""));
         assert!(html.contains("href=\"/#about\" aria-current=\"false\""));
