@@ -74,3 +74,26 @@ Checks:
 - Restart only if liveness fails; restart alone does not fix bad source content.
 - Fast rollback: revert Helm values for probe timings/paths and refresh knobs to last known good release.
 - During rollback validation, confirm `/livez`, `/readyz`, `/health`, and refresh log behavior before resuming rollout.
+
+## CI Docker publish workflow (GitHub Actions)
+
+Workflow file: `.github/workflows/ci.yml`
+
+Setup requirements:
+- Repository secret `DOCKERHUB_USERNAME`: your Docker Hub username (for this repo: user account namespace).
+- Repository secret `DOCKERHUB_TOKEN`: Docker Hub access token with push permissions.
+- Docker repository name is derived from GitHub repo name automatically (`github.event.repository.name`).
+
+Published tags:
+- `docker.io/<DOCKERHUB_USERNAME>/<repo>:<app-version-from-app/Cargo.toml>`
+- `docker.io/<DOCKERHUB_USERNAME>/<repo>:latest`
+
+Note on `latest`:
+- `latest` is a mutable tag and is updated by a normal `docker push`; no force-push flag is needed.
+
+Quick verification checklist:
+1. Merge PR to `main`.
+2. Confirm `CI` workflow starts on push to `main`.
+3. Confirm `ci` job passes (`nix build .#narbuto`, `cargo build`, `cargo test`).
+4. Confirm `publish` job runs only after `ci` succeeds.
+5. Confirm both tags exist on Docker Hub (`:<version>` and `:latest`).
