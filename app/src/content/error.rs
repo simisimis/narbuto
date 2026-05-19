@@ -44,6 +44,12 @@ pub enum ContentError {
         "invalid 'status' metadata value '{value}' in project '{slug}' (allowed: backlog|ongoing|done)"
     )]
     InvalidStatus { slug: String, value: String },
+    #[error("failed to cache journal asset at '{path}'")]
+    AssetCacheIo {
+        path: String,
+        #[source]
+        source: std::io::Error,
+    },
     #[error("content refresh timed out after {timeout_seconds}s")]
     RefreshTimeout { timeout_seconds: u64 },
     #[error("content refresh failed after {attempts} attempts")]

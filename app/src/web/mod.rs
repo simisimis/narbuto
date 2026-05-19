@@ -1,5 +1,7 @@
 pub mod probes;
 
+use std::path::{Component, PathBuf};
+
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
@@ -9,6 +11,7 @@ use axum::{
 };
 
 const PROFILE_IMAGE: &[u8] = include_bytes!("../../static/images/profile.jpg");
+const JOURNAL_ASSETS_DIR: &str = "static/journal-assets";
 use axum_prometheus::PrometheusMetricLayer;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -67,6 +70,7 @@ pub fn build_router(cache: ContentCache, probes: ProbeState, content_repository:
     Router::new()
         .route("/", get(landing_handler))
         .route("/static/images/profile.jpg", get(profile_image_handler))
+        .route("/static/journal-assets/{*path}", get(journal_asset_handler))
         .route("/journal", get(journal_handler))
         .route("/journal/{slug}", get(journal_post_handler))
         .route("/livez", get(livez_handler))
@@ -115,6 +119,63 @@ async fn profile_image_handler() -> impl IntoResponse {
         ],
         PROFILE_IMAGE,
     )
+}
+
+async fn journal_asset_handler(Path(path): Path<String>) -> impl IntoResponse {
+    let Some(safe_path) = sanitize_relative_asset_path(&path) else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+
+    let file_path = PathBuf::from(JOURNAL_ASSETS_DIR).join(safe_path);
+
+    let Ok(bytes) = std::fs::read(&file_path) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+
+    let content_type = content_type_from_path(&file_path);
+    (
+        [
+            (header::CONTENT_TYPE, content_type),
+            (header::CACHE_CONTROL, "public, max-age=3600"),
+        ],
+        bytes,
+    )
+        .into_response()
+}
+
+fn sanitize_relative_asset_path(raw: &str) -> Option<PathBuf> {
+    let candidate = PathBuf::from(raw);
+    let mut normalized = PathBuf::new();
+
+    for component in candidate.components() {
+        match component {
+            Component::Normal(part) => normalized.push(part),
+            Component::CurDir => {}
+            Component::ParentDir | Component::RootDir | Component::Prefix(_) => return None,
+        }
+    }
+
+    if normalized.as_os_str().is_empty() {
+        None
+    } else {
+        Some(normalized)
+    }
+}
+
+fn content_type_from_path(path: &std::path::Path) -> &'static str {
+    match path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(|ext| ext.to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("jpg") | Some("jpeg") => "image/jpeg",
+        Some("png") => "image/png",
+        Some("gif") => "image/gif",
+        Some("webp") => "image/webp",
+        Some("svg") => "image/svg+xml",
+        _ => "application/octet-stream",
+    }
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -235,4 +296,19 @@ async fn shutdown_signal() {
     }
 
     info!("shutdown signal received");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sanitizes_asset_path_and_blocks_traversal() {
+        assert_eq!(
+            sanitize_relative_asset_path("demo/assets/prototype.jpg"),
+            Some(PathBuf::from("demo/assets/prototype.jpg"))
+        );
+        assert!(sanitize_relative_asset_path("../secrets.txt").is_none());
+        assert!(sanitize_relative_asset_path("/absolute/path.jpg").is_none());
+    }
 }

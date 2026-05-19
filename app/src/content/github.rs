@@ -1,7 +1,13 @@
-use std::cmp::Ordering;
+use std::{
+    cmp::Ordering,
+    collections::HashMap,
+    fs,
+    path::{Path, PathBuf},
+};
 
+use regex::{Captures, Regex};
 use reqwest::{
-    Client,
+    Client, Url,
     header::{ACCEPT, AUTHORIZATION, HeaderMap, HeaderValue, USER_AGENT},
 };
 use serde::Deserialize;
@@ -28,6 +34,9 @@ pub struct ProjectDocument {
     pub slug: String,
     pub markdown: String,
 }
+
+const JOURNAL_ASSET_PUBLIC_PREFIX: &str = "/static/journal-assets";
+const JOURNAL_ASSET_DIR: &str = "static/journal-assets";
 
 #[derive(Debug, Clone)]
 pub struct GitHubContentClient {
@@ -107,9 +116,12 @@ impl GitHubContentClient {
             let mut merged_markdown = String::new();
             for file in files.iter() {
                 let markdown = self.fetch_markdown(file).await?;
+                let rewritten_markdown = self
+                    .rewrite_and_cache_markdown_images(&project.slug, file, &markdown)
+                    .await?;
                 let section_markdown = render_section_markdown(
                     &file.name,
-                    &markdown,
+                    &rewritten_markdown,
                     self.config.section_header_level,
                 );
                 append_section_markdown(&mut merged_markdown, &section_markdown);
@@ -140,6 +152,77 @@ impl GitHubContentClient {
                 url: file.download_url.clone(),
                 source,
             })
+    }
+
+    async fn rewrite_and_cache_markdown_images(
+        &self,
+        project_slug: &str,
+        file: &ProjectMarkdownFile,
+        markdown: &str,
+    ) -> Result<String> {
+        let image_refs = extract_markdown_image_refs(markdown);
+        if image_refs.is_empty() {
+            return Ok(markdown.to_string());
+        }
+
+        let mut replacements = HashMap::new();
+
+        for image_ref in image_refs {
+            if !is_relative_asset_reference(&image_ref) {
+                continue;
+            }
+
+            let Some(source_url) = resolve_asset_source_url(&file.download_url, &image_ref) else {
+                continue;
+            };
+            let Some(asset_relative_path) = resolve_project_asset_relative_path(
+                &self.config.path,
+                project_slug,
+                &file.path,
+                &image_ref,
+            ) else {
+                continue;
+            };
+
+            let local_asset_path = journal_asset_local_path(project_slug, &asset_relative_path);
+            self.download_asset_to_path(&source_url, &local_asset_path).await?;
+
+            let public_asset_url = journal_asset_public_url(project_slug, &asset_relative_path);
+            replacements.insert(image_ref, public_asset_url);
+        }
+
+        Ok(rewrite_markdown_image_destinations(markdown, &replacements))
+    }
+
+    async fn download_asset_to_path(&self, source_url: &str, path: &Path) -> Result<()> {
+        let bytes = self
+            .http
+            .get(source_url)
+            .send()
+            .await
+            .and_then(reqwest::Response::error_for_status)
+            .map_err(|source| ContentError::GitHubRawRequest {
+                url: source_url.to_string(),
+                source,
+            })?
+            .bytes()
+            .await
+            .map_err(|source| ContentError::GitHubRawRequest {
+                url: source_url.to_string(),
+                source,
+            })?;
+
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).map_err(|source| ContentError::AssetCacheIo {
+                path: parent.display().to_string(),
+                source,
+            })?;
+        }
+
+        fs::write(path, bytes).map_err(|source| ContentError::AssetCacheIo {
+            path: path.display().to_string(),
+            source,
+        })
     }
 
     async fn list_contents(&self, path: &str) -> Result<Vec<GitHubContentEntry>> {
@@ -294,6 +377,108 @@ fn section_title_from_file_name(file_name: &str) -> String {
     stem.to_string()
 }
 
+fn extract_markdown_image_refs(markdown: &str) -> Vec<String> {
+    let pattern = Regex::new(r#"!\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)"#)
+        .expect("valid markdown image regex");
+    pattern
+        .captures_iter(markdown)
+        .filter_map(|captures| captures.get(1).map(|capture| capture.as_str().to_string()))
+        .collect()
+}
+
+fn is_relative_asset_reference(reference: &str) -> bool {
+    let lower = reference.to_ascii_lowercase();
+    !lower.starts_with("http://")
+        && !lower.starts_with("https://")
+        && !lower.starts_with("data:")
+        && !lower.starts_with("mailto:")
+        && !lower.starts_with('#')
+        && !lower.starts_with('/')
+}
+
+fn resolve_asset_source_url(markdown_download_url: &str, reference: &str) -> Option<String> {
+    let base_url = Url::parse(markdown_download_url).ok()?;
+    base_url.join(reference).ok().map(|url| url.to_string())
+}
+
+fn resolve_project_asset_relative_path(
+    content_root: &str,
+    project_slug: &str,
+    markdown_path: &str,
+    reference: &str,
+) -> Option<PathBuf> {
+    let project_root = Path::new(content_root).join(project_slug);
+    let markdown_parent = Path::new(markdown_path).parent()?;
+    let raw_asset_path = markdown_parent.join(reference);
+    let normalized_asset_path = normalize_relative_path(&raw_asset_path)?;
+
+    if !normalized_asset_path.starts_with(&project_root) {
+        return None;
+    }
+
+    normalized_asset_path
+        .strip_prefix(&project_root)
+        .ok()
+        .map(PathBuf::from)
+}
+
+fn normalize_relative_path(path: &Path) -> Option<PathBuf> {
+    let mut normalized = PathBuf::new();
+    for component in path.components() {
+        match component {
+            std::path::Component::Normal(segment) => normalized.push(segment),
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                if !normalized.pop() {
+                    return None;
+                }
+            }
+            std::path::Component::RootDir | std::path::Component::Prefix(_) => return None,
+        }
+    }
+    Some(normalized)
+}
+
+fn journal_asset_local_path(project_slug: &str, relative_path: &Path) -> PathBuf {
+    Path::new(JOURNAL_ASSET_DIR)
+        .join(project_slug)
+        .join(relative_path)
+}
+
+fn journal_asset_public_url(project_slug: &str, relative_path: &Path) -> String {
+    let relative = relative_path
+        .to_string_lossy()
+        .replace(std::path::MAIN_SEPARATOR, "/");
+    format!("{JOURNAL_ASSET_PUBLIC_PREFIX}/{project_slug}/{relative}")
+}
+
+fn rewrite_markdown_image_destinations(
+    markdown: &str,
+    replacements: &HashMap<String, String>,
+) -> String {
+    if replacements.is_empty() {
+        return markdown.to_string();
+    }
+
+    let pattern = Regex::new(r#"!\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)"#)
+        .expect("valid markdown image regex");
+
+    pattern
+        .replace_all(markdown, |captures: &Captures<'_>| {
+            let full = captures.get(0).map_or("", |m| m.as_str());
+            let Some(original_dest) = captures.get(1).map(|m| m.as_str()) else {
+                return full.to_string();
+            };
+
+            let Some(new_dest) = replacements.get(original_dest) else {
+                return full.to_string();
+            };
+
+            full.replacen(original_dest, new_dest, 1)
+        })
+        .to_string()
+}
+
 #[derive(Debug, Deserialize)]
 struct GitHubContentEntry {
     name: String,
@@ -427,5 +612,44 @@ mod tests {
 
         assert_eq!(merged.matches("<hr>").count(), 4);
         assert!(merged.contains("A\n\n<hr>\n\n<h2>two</h2>"));
+    }
+
+    #[test]
+    fn rewrites_relative_markdown_images_to_local_public_urls() {
+        let markdown = "before ![Cardboard prototype layout](./assets/prototype.jpg) after";
+        let mut replacements = HashMap::new();
+        replacements.insert(
+            "./assets/prototype.jpg".to_string(),
+            "/static/journal-assets/demo/assets/prototype.jpg".to_string(),
+        );
+
+        let rewritten = rewrite_markdown_image_destinations(markdown, &replacements);
+
+        assert!(rewritten.contains("/static/journal-assets/demo/assets/prototype.jpg"));
+    }
+
+    #[test]
+    fn resolves_project_relative_asset_path() {
+        let resolved = resolve_project_asset_relative_path(
+            "projects",
+            "demo",
+            "projects/demo/01-post.md",
+            "./assets/photo.png",
+        )
+        .expect("asset path to resolve");
+
+        assert_eq!(resolved, PathBuf::from("assets/photo.png"));
+    }
+
+    #[test]
+    fn rejects_asset_path_escaping_project_directory() {
+        let resolved = resolve_project_asset_relative_path(
+            "projects",
+            "demo",
+            "projects/demo/01-post.md",
+            "../../other/secret.png",
+        );
+
+        assert!(resolved.is_none());
     }
 }

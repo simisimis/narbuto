@@ -1,3 +1,6 @@
+use std::collections::{HashMap, HashSet};
+
+use ammonia::Builder;
 use pulldown_cmark::{Options, Parser, html};
 use serde::Deserialize;
 use tracing::warn;
@@ -202,16 +205,52 @@ fn parse_status(slug: &str, value: Option<String>) -> Result<ProjectStatus> {
 }
 
 fn markdown_to_html(markdown: &str) -> String {
-    let mut options = Options::empty();
-    options.insert(Options::ENABLE_TABLES);
-    options.insert(Options::ENABLE_STRIKETHROUGH);
-    options.insert(Options::ENABLE_TASKLISTS);
-    options.insert(Options::ENABLE_HEADING_ATTRIBUTES);
-
-    let parser = Parser::new_ext(markdown, options);
+    let parser = Parser::new_ext(markdown, journal_markdown_options());
     let mut html_output = String::new();
     html::push_html(&mut html_output, parser);
-    html_output
+    sanitize_journal_html(&html_output)
+}
+
+fn journal_markdown_options() -> Options {
+    // CommonMark basics are supported by default parser behavior.
+    Options::empty()
+}
+
+fn sanitize_journal_html(html_fragment: &str) -> String {
+    let allowed_tags = HashSet::from([
+        "p",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "ul",
+        "ol",
+        "li",
+        "blockquote",
+        "a",
+        "img",
+        "code",
+        "pre",
+        "hr",
+        "em",
+        "strong",
+    ]);
+
+    let mut allowed_attributes = HashMap::new();
+    allowed_attributes.insert("a", HashSet::from(["href", "title"]));
+    allowed_attributes.insert("img", HashSet::from(["src", "alt", "title"]));
+    allowed_attributes.insert("code", HashSet::from(["class"]));
+
+    let allowed_protocols = HashSet::from(["http", "https", "mailto"]);
+
+    Builder::default()
+        .tags(allowed_tags)
+        .tag_attributes(allowed_attributes)
+        .url_schemes(allowed_protocols)
+        .clean(html_fragment)
+        .to_string()
 }
 
 fn parse_front_matter(slug: &str, markdown: &str) -> Result<(FrontMatter, String)> {
@@ -467,5 +506,32 @@ body"#
 
         let error = build_posts_from_documents(documents).expect_err("unknown status must fail");
         assert!(matches!(error, ContentError::InvalidStatus { .. }));
+    }
+
+    #[test]
+    fn renders_commonmark_basics_for_journal_body() {
+        let html = markdown_to_html(
+            "# H1\n\n- a\n- b\n\n1. one\n2. two\n\n> quoted\n\n[link](https://example.com)\n\n**bold** *italic* `inline`\n\n```rs\nlet x = 1;\n```",
+        );
+
+        assert!(html.contains("<h1>H1</h1>"));
+        assert!(html.contains("<ul>"));
+        assert!(html.contains("<ol>"));
+        assert!(html.contains("<blockquote>"));
+        assert!(html.contains("<a href=\"https://example.com\""));
+        assert!(html.contains("<strong>bold</strong>"));
+        assert!(html.contains("<em>italic</em>"));
+        assert!(html.contains("<code>inline</code>"));
+        assert!(html.contains("<pre><code class=\"language-rs\">"));
+    }
+
+    #[test]
+    fn sanitizes_raw_html_from_markdown_body() {
+        let html = markdown_to_html("ok <script>alert('xss')</script> <img src=x onerror=alert(1)>");
+
+        assert!(!html.contains("<script"));
+        assert!(!html.contains("onerror"));
+        assert!(html.contains("<img src=\"x\""));
+        assert!(html.contains("<p>ok"));
     }
 }
